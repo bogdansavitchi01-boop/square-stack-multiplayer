@@ -9,6 +9,7 @@
     const originalMaps = Array.isArray(window.BLOCK_MATERIALS)
         ? BLOCK_MATERIALS.map(material => material.map || null)
         : [];
+    const activeTextures = new Map();
 
     function status(message) {
         const el = document.getElementById("texture-pack-status");
