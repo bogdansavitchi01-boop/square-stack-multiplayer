@@ -17,11 +17,6 @@ const allowedOrigins = new Set([
     "http://localhost:5500"
 ]);
 
-if (!process.env.DATABASE_URL) {
-    console.error("LIPSESTE DATABASE_URL. Configureaza Supabase Session Pooler in Render.");
-    process.exit(1);
-}
-
 const database = process.env.DATABASE_URL ? new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: { rejectUnauthorized: false },
