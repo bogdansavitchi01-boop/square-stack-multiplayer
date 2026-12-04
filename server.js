@@ -538,11 +538,14 @@ wss.on("connection", (ws, request) => {
 
 async function start() {
     await initializeDatabase();
-    server.listen(PORT, "0.0.0.0", () => {
-        console.log("SQUARE STACK MULTIPLAYER");
-        console.log("Supabase: conectat");
-        console.log("Conturi, sesiuni, lumi si skinuri: PostgreSQL");
-        console.log("Port: " + PORT);
+    await new Promise((resolve, reject) => {
+        server.once("error", reject);
+        server.listen(PORT, "0.0.0.0", () => {
+            console.log("SQUARE STACK MULTIPLAYER");
+            console.log(database ? "Supabase: conectat" : "Mod local: fara baza de date");
+            console.log("Port: " + PORT);
+            resolve();
+        });
     });
 }
 
