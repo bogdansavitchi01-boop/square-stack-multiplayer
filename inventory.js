@@ -3,6 +3,8 @@
 // PARTEA 5 - INVENTARUL
 // ==========================================
 
+const SQUARE_CAR_ITEM_TYPE = 9001;
+
 // Numărul de locuri rapide
 const HOTBAR_SIZE = 9;
 
@@ -52,6 +54,9 @@ const INVENTORY_BLOCK_ICONS = [
 ];
 
 
+INVENTORY_BLOCK_NAMES[SQUARE_CAR_ITEM_TYPE] = "Mașină";
+INVENTORY_BLOCK_ICONS[SQUARE_CAR_ITEM_TYPE] = "🚗";
+
 // ==========================================
 // CREAREA INVENTARULUI
 // ==========================================
@@ -87,9 +92,14 @@ function initializeInventory(mode = "creative") {
         }
     }
 
+    PLAYER_INVENTORY.push({
+        type: SQUARE_CAR_ITEM_TYPE,
+        count: mode === "creative" ? Infinity : 1
+    });
+
     renderInventory();
 
-    console.log("2016CRAFT: Inventarul este pregătit!");
+    console.log("Square Stack: inventarul este pregătit!");
 }
 
 
@@ -367,6 +377,13 @@ function importInventoryData(data) {
         }
     }
 
+
+    if (!PLAYER_INVENTORY.some(item => item.type === SQUARE_CAR_ITEM_TYPE && item.count > 0)) {
+        PLAYER_INVENTORY.push({
+            type: SQUARE_CAR_ITEM_TYPE,
+            count: INVENTORY_GAME_MODE === "creative" ? Infinity : 1
+        });
+    }
 
     renderInventory();
 }
