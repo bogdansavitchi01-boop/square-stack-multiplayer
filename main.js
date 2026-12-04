@@ -626,6 +626,8 @@ function placeBlock() {
     const type = getSelectedBlockType();
 
     if (type < 0) return;
+    // Uneltele create sunt obiecte ținute în mână, nu blocuri de plasat.
+    if (type >= 1000) return;
 
     // Mașina este un obiect de inventar, nu un bloc.
     if (type === 9001) {
