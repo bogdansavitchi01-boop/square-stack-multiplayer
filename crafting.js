@@ -94,8 +94,32 @@
   });
  }
  function renderCrafting(){renderGrid();renderItems();}
- function openCrafting(){const p=el("ss-crafting-overlay");if(!p)return;grid=Array(9).fill(-1);selected=-1;renderCrafting();p.style.display="flex";}
+ function openCrafting(){const p=el("ss-crafting-overlay");if(!p)return;grid=Array(9).fill(-1);selected=-1;el("ss-crafting-layout").style.display="grid";el("ss-crafting-book").style.display="none";renderCrafting();p.style.display="flex";}
  function closeCrafting(){const p=el("ss-crafting-overlay");if(p)p.style.display="none";}
+ function itemName(type){return ITEMS[type]?.name||(typeof getBlockName==="function"?getBlockName(type):"Material "+type);}
+ function itemIcon(type){return ITEMS[type]?.icon||(typeof getBlockIcon==="function"?getBlockIcon(type):"🧱");}
+ function openBook(){
+  const layout=el("ss-crafting-layout"),book=el("ss-crafting-book");
+  if(!layout||!book)return;
+  layout.style.display="none";book.style.display="block";renderBook();
+ }
+ function renderBook(){
+  const book=el("ss-crafting-book");if(!book)return;book.innerHTML="";
+  const heading=document.createElement("h3");heading.textContent="📖 Cartea de rețete";book.appendChild(heading);
+  const intro=document.createElement("p");intro.textContent="Alege o rețetă pentru a vedea modelul în grila de crafting.";book.appendChild(intro);
+  recipes.forEach((recipe,index)=>{
+   const card=document.createElement("div");card.style.cssText="border:1px solid #64748b;border-radius:10px;padding:10px;margin:8px 0;background:rgba(30,41,59,.7)";
+   const title=document.createElement("strong");title.textContent=recipe.name+" → "+itemIcon(recipe.out)+" "+itemName(recipe.out);card.appendChild(title);
+   const materials=document.createElement("p");const counts={};recipe.grid.forEach(t=>{if(t>=0)counts[t]=(counts[t]||0)+1;});
+   materials.textContent="Ingrediente: "+Object.entries(counts).map(([t,n])=>itemIcon(Number(t))+" "+itemName(Number(t))+" ×"+n).join(", ");card.appendChild(materials);
+   const pattern=document.createElement("div");pattern.style.cssText="display:grid;grid-template-columns:repeat(3,30px);gap:3px;margin:8px 0";
+   recipe.grid.forEach(t=>{const cell=document.createElement("span");cell.textContent=t<0?"·":itemIcon(t);cell.style.cssText="height:30px;display:grid;place-items:center;background:#0f172a;border-radius:4px";pattern.appendChild(cell);});
+   card.appendChild(pattern);
+   const choose=document.createElement("button");choose.type="button";choose.textContent="Folosește rețeta";choose.onclick=()=>{grid=recipe.grid.slice();selected=-1;el("ss-crafting-book").style.display="none";el("ss-crafting-layout").style.display="grid";renderCrafting();el("ss-crafting-status").textContent="Rețeta «"+recipe.name+"» este pregătită. Apasă Fabrică.";};card.appendChild(choose);
+   book.appendChild(card);
+  });
+  const back=document.createElement("button");back.type="button";back.textContent="← Înapoi la crafting";back.onclick=()=>{book.style.display="none";el("ss-crafting-layout").style.display="grid";};book.appendChild(back);
+ }
  function craft(){
   const r=findRecipe();if(!r){el("ss-crafting-status").textContent="Rețetă necunoscută.";return;}
   const need={};grid.forEach(t=>{if(t>=0)need[t]=(need[t]||0)+1;});
@@ -117,9 +141,9 @@
   const screen=el("game-screen");if(!screen||el("ss-challenge-bar"))return;
   const bar=document.createElement("div");bar.id="ss-challenge-bar";bar.innerHTML='<div id="ss-challenge-title"></div><div id="ss-challenge-desc"></div><div id="ss-challenge-track"><div id="ss-challenge-progress"></div></div>';screen.appendChild(bar);
   const overlay=document.createElement("div");overlay.id="ss-crafting-overlay";
-  overlay.innerHTML='<div id="ss-crafting-window"><div id="ss-crafting-head"><strong>🛠️ Crafting 3×3</strong><button id="ss-crafting-close" type="button">✕</button></div><div id="ss-crafting-layout"><div><div id="ss-crafting-grid"></div><p id="ss-crafting-recipe">Așază materialele după o rețetă cunoscută.</p><div id="ss-crafting-result">❔</div><button id="ss-crafting-make" type="button">Fabrică</button><button id="ss-crafting-clear" type="button">Curăță</button></div><div><strong>Materiale disponibile</strong><p>Alege un material, apoi apasă un pătrat din grilă. Click dreapta șterge un pătrat.</p><div id="ss-crafting-items"></div></div></div><p id="ss-crafting-status"></p></div>';
+  overlay.innerHTML='<div id="ss-crafting-window"><div id="ss-crafting-head"><strong>🛠️ Crafting 3×3</strong><button id="ss-crafting-book-open" type="button">📖 Carte de rețete</button><button id="ss-crafting-close" type="button">✕</button></div><div id="ss-crafting-book" style="display:none;max-height:65vh;overflow:auto;text-align:left"></div><div id="ss-crafting-layout"><div><div id="ss-crafting-grid"></div><p id="ss-crafting-recipe">Așază materialele după o rețetă cunoscută.</p><div id="ss-crafting-result">❔</div><button id="ss-crafting-make" type="button">Fabrică</button><button id="ss-crafting-clear" type="button">Curăță</button></div><div><strong>Materiale disponibile</strong><p>Alege un material, apoi apasă un pătrat din grilă. Click dreapta șterge un pătrat.</p><div id="ss-crafting-items"></div></div></div><p id="ss-crafting-status"></p></div>';
   screen.appendChild(overlay);
-  el("ss-crafting-close").onclick=closeCrafting;el("ss-crafting-make").onclick=craft;
+  el("ss-crafting-close").onclick=closeCrafting;el("ss-crafting-book-open").onclick=openBook;el("ss-crafting-make").onclick=craft;
   el("ss-crafting-clear").onclick=()=>{grid=Array(9).fill(-1);renderCrafting();};
   overlay.addEventListener("click",e=>{if(e.target===overlay)closeCrafting();});
   const top=el("top-controls");if(top&&!el("ss-crafting-open")){const b=document.createElement("button");b.id="ss-crafting-open";b.type="button";b.textContent="🛠️ Craft";b.onclick=openCrafting;top.appendChild(b);}
