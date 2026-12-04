@@ -24,7 +24,7 @@
     mesh.position.set(pos[0],pos[1],pos[2]);
     mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
   }
-  function makeCar(x,z,heading) {
+  function makeCar(x,z,heading,id) {
     const group = new THREE.Group();
     group.position.set(x,0,z); group.rotation.y = heading;
     const body = new THREE.Group(); group.add(body);
@@ -53,7 +53,7 @@
     }
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.5,4.4),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.18,depthWrite:false}));
     shadow.rotation.x=-Math.PI/2; shadow.position.y=.025; group.add(shadow);
-    const car = {group,body,wheels,speed:0,steer:0,heading,bob:0};
+    const car = {id:id || ("car-"+(cars.length+1)),group,body,wheels,speed:0,steer:0,heading,bob:0};
     group.traverse(o => { o.userData.squareCar = car; });
     scene.add(group); cars.push(car);
     const ground = typeof getTerrainHeight==="function" ? getTerrainHeight(Math.round(x),Math.round(z)) : 0;
@@ -125,6 +125,17 @@
   window.addEventListener("keydown",keyDown,true);
   window.addEventListener("keyup",keyUp,true);
   window.addEventListener("blur",()=>{Object.keys(drive).forEach(k=>drive[k]=false);});
+  let lastNetworkSend = 0;
+  function applyNetworkState(data) {
+    if (!data || typeof data.id !== "string") return;
+    if (![data.x,data.y,data.z,data.heading,data.speed].every(Number.isFinite)) return;
+    let car = cars.find(item => item.id === data.id);
+    if (!car) car = makeCar(data.x, data.z, data.heading, data.id);
+    car.group.position.set(data.x,data.y,data.z);
+    car.heading = data.heading;
+    car.group.rotation.y = data.heading;
+    car.speed = data.speed;
+  }
   function tick({delta}) {
     makeHud();
     if (!active) {
@@ -159,6 +170,16 @@
     if (typeof updateCamera==="function") updateCamera();
     if (typeof updateWorldChunks==="function") updateWorldChunks(player.x,player.z);
     speedLabel.textContent=Math.round(Math.abs(car.speed)*5.2)+" km/h";
+    if (typeof mpActive !== "undefined" && mpActive &&
+        typeof mpSocket !== "undefined" && mpSocket?.readyState === WebSocket.OPEN &&
+        performance.now()-lastNetworkSend > 100) {
+      lastNetworkSend = performance.now();
+      mpSocket.send(JSON.stringify({
+        type:"vehicle", id:car.id,
+        x:car.group.position.x, y:car.group.position.y, z:car.group.position.z,
+        heading:car.heading, speed:car.speed
+      }));
+    }
   }
   function placeFromInventory() {
     if (!gameRunning || active) return false;
@@ -168,9 +189,11 @@
     makeCar(x,z,player.yaw);
     return true;
   }
-  window.SquareStackCars = { placeFromInventory };
+  window.SquareStackCars = { placeFromInventory, applyNetworkState };
   window.SquareStackMods.on("worldStart",()=>{
     cars.forEach(car=>scene.remove(car.group)); cars.length=0; active=null;
+    makeCar(4,4,0,"car-main");
+    makeCar(-5,4,Math.PI,"car-second");
     makeHud(); hud.style.display="none"; prompt.style.display="none";
     Object.keys(drive).forEach(k=>drive[k]=false);
   });
