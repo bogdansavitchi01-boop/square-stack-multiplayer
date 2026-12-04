@@ -269,12 +269,19 @@ function mpJoin() {
                 mpUpdateAvatar(other.name, other.position, other.yaw);
             }
 
+            for (const vehicle of data.vehicles || []) {
+                window.SquareStackCars?.applyNetworkState(vehicle);
+            }
             mpSendMySkin();
             mpStatus("✅ Ai intrat în lumea " + data.room);
         }
 
         if (data.type === "player") {
             mpUpdateAvatar(data.name, data.position, data.yaw);
+        }
+
+        if (data.type === "vehicle" && mpActive) {
+            window.SquareStackCars?.applyNetworkState(data.vehicle);
         }
 
         if (data.type === "skin") {
