@@ -14,7 +14,9 @@ const allowedOrigins = new Set([
     "https://squerstackreal.netlify.app",
     "https://bogdansavitchi01-boop.github.io",
     "http://127.0.0.1:5500",
-    "http://localhost:5500"
+    "http://localhost:5500",
+    "http://127.0.0.1:3987",
+    "http://localhost:3987"
 ]);
 
 const database = process.env.DATABASE_URL ? new Pool({
