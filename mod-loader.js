@@ -505,7 +505,11 @@
     // ==========================================
 
     const BUILTIN_MODS = [
-        "animals-mod.zip"
+        "animals-mod.zip",
+        "Advanced_Building_1.0.zip",
+        "Furniture_Plus_1.0.zip",
+        "Electricity_1.0.zip",
+        "Technology_1.0.zip"
     ];
 
     async function installBuiltInMods() {
