@@ -16,7 +16,7 @@ on:
       - ".github/workflows/build-windows.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -37,10 +37,7 @@ jobs:
       - name: Build Windows installer
         run: npm run dist:win -- --publish never
 
-      - name: Upload installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: SquareStack-Windows-Installer
-          path: dist/SquareStack-Setup.exe
-          if-no-files-found: error
-          retention-days: 30
+      - name: Upload EXE directly to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v1.0.0 dist/SquareStack-Setup.exe --clobber
