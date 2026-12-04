@@ -92,16 +92,75 @@ function initializeInventory(mode = "creative") {
         }
     }
 
-    PLAYER_INVENTORY.push({
+    const carItem = {
         type: SQUARE_CAR_ITEM_TYPE,
         count: mode === "creative" ? Infinity : 1
-    });
+    };
+
+    // Mașina este mereu în bara rapidă, ca să poată fi selectată.
+    if (mode === "creative") {
+        PLAYER_INVENTORY.splice(HOTBAR_SIZE - 1, 0, carItem);
+    } else {
+        PLAYER_INVENTORY[0] = carItem;
+    }
 
     renderInventory();
+    updateGameModeButton();
 
     console.log("Square Stack: inventarul este pregătit!");
 }
 
+
+// Schimbarea modului de joc, inclusiv în multiplayer.
+// Modul este personal fiecărui jucător.
+function setInventoryGameMode(mode) {
+    if (mode !== "creative" && mode !== "survival") return;
+
+    INVENTORY_GAME_MODE = mode;
+    SELECTED_SLOT = 0;
+
+    if (mode === "creative") {
+        PLAYER_INVENTORY = [];
+        for (let i = 0; i < BLOCK_TYPES.length; i++) {
+            PLAYER_INVENTORY.push({ type: i, count: Infinity });
+        }
+        PLAYER_INVENTORY.splice(HOTBAR_SIZE - 1, 0, {
+            type: SQUARE_CAR_ITEM_TYPE,
+            count: Infinity
+        });
+    } else {
+        PLAYER_INVENTORY = Array.from({ length: HOTBAR_SIZE }, () => ({
+            type: -1,
+            count: 0
+        }));
+        PLAYER_INVENTORY[0] = {
+            type: SQUARE_CAR_ITEM_TYPE,
+            count: 1
+        };
+    }
+
+    renderInventory();
+    if (typeof renderFullInventory === "function" &&
+        document.getElementById("square-inventory-overlay")) {
+        renderFullInventory();
+    }
+    updateGameModeButton();
+}
+
+function toggleGameMode() {
+    setInventoryGameMode(
+        INVENTORY_GAME_MODE === "creative" ? "survival" : "creative"
+    );
+}
+
+function updateGameModeButton() {
+    const button = document.getElementById("game-mode-toggle");
+    if (!button) return;
+    button.textContent = INVENTORY_GAME_MODE === "creative"
+        ? "🎨 Creative"
+        : "⛏️ Survival";
+    button.title = "Schimbă modul de joc";
+}
 
 // ==========================================
 // AFIȘAREA INVENTARULUI
