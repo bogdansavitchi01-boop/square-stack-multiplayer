@@ -26,12 +26,12 @@
   {kind:"craft",type:1000,target:1,title:"Unelte pregătite",desc:"Fabrică un târnăcop de lemn",reward:12,rewardCount:8}
  ];
  let grid=Array(9).fill(-1), selected=-1, mode="creative", challengeIndex=0, challengeProgress=0;
- const key=()=> "ss_survival_challenges_"+(window.currentWorldId||"default");
+ const key=()=> "ss_survival_challenges_"+(currentWorldId||"default");
  function el(id){return document.getElementById(id)}
- function getCount(type){return (window.PLAYER_INVENTORY||[]).filter(x=>x.type===type).reduce((n,x)=>n+x.count,0)}
+ function getCount(type){return (PLAYER_INVENTORY||[]).filter(x=>x.type===type).reduce((n,x)=>n+x.count,0)}
  function setCount(type,amount){
   let left=amount;
-  for(const item of window.PLAYER_INVENTORY||[]){
+  for(const item of PLAYER_INVENTORY||[]){
    if(item.type===type && left>0){const take=Math.min(item.count,left);item.count-=take;left-=take;if(item.count<=0){item.type=-1;item.count=0;}}
   }
   if(typeof renderInventory==="function")renderInventory();
@@ -83,7 +83,7 @@
  }
  function renderItems(){
   const box=el("ss-crafting-items");if(!box)return;box.innerHTML="";
-  (window.PLAYER_INVENTORY||[]).forEach((item,i)=>{
+  (PLAYER_INVENTORY||[]).forEach((item,i)=>{
    if(!item||item.type<0||item.count<=0||item.type>=1000)return;
    const b=document.createElement("button");b.type="button";b.className="ss-craft-item"+(selected===item.type?" selected":"");
    const icon=ITEMS[item.type]?.icon||(typeof getBlockIcon==="function"?getBlockIcon(item.type):"🧱");
