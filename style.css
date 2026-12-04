@@ -1033,3 +1033,40 @@ button:disabled {
         pointer-events: auto !important;
     }
 }
+
+
+/* ==========================================
+   SQUARE STACK SURVIVAL CRAFTING + CHALLENGES
+========================================== */
+#ss-challenge-bar {
+ position:absolute; z-index:25; top:62px; left:50%; transform:translateX(-50%);
+ width:min(420px, calc(100vw - 24px)); padding:9px 12px;
+ border:1px solid rgba(255,255,255,.32); border-radius:12px;
+ background:rgba(18,28,22,.88); color:#fff; text-align:center;
+ box-shadow:0 4px 18px rgba(0,0,0,.28); backdrop-filter:blur(8px);
+ pointer-events:none;
+}
+#ss-challenge-title {font-weight:800; font-size:13px; margin-bottom:5px}
+#ss-challenge-desc {font-size:12px; opacity:.9}
+#ss-challenge-track {height:7px; margin-top:7px; border-radius:8px; background:#333; overflow:hidden}
+#ss-challenge-progress {height:100%; width:0; background:linear-gradient(90deg,#e9c84b,#6bd66b); transition:width .2s}
+#ss-crafting-open {width:auto!important; min-width:90px!important; padding:7px 10px!important; font-size:12px!important}
+#ss-crafting-overlay {position:fixed; inset:0; z-index:10020; display:none; align-items:center; justify-content:center; padding:12px; background:rgba(0,0,0,.72)}
+#ss-crafting-window {width:min(680px,96vw); max-height:92vh; overflow:auto; padding:16px; border:2px solid #a7c99a; border-radius:14px; background:#202a23; color:white; box-shadow:0 12px 40px #0009}
+#ss-crafting-head {display:flex; align-items:center; justify-content:space-between; gap:10px}
+#ss-crafting-layout {display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; margin-top:12px}
+#ss-crafting-grid {display:grid; grid-template-columns:repeat(3, minmax(48px,64px)); gap:6px; justify-content:center}
+.ss-craft-cell {aspect-ratio:1; font-size:22px!important; padding:4px!important; min-height:48px!important; background:#46534a!important; border:2px solid #8a9a8d!important; box-shadow:none!important}
+.ss-craft-cell.filled {background:#6b795e!important; border-color:#e6d28a!important}
+#ss-crafting-result {display:flex; align-items:center; justify-content:center; min-height:76px; font-size:26px; border:1px dashed #a5b69f; border-radius:10px; background:#ffffff0b}
+#ss-crafting-items {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; max-height:210px; overflow:auto; margin-top:8px}
+.ss-craft-item {min-width:0!important; min-height:44px!important; padding:5px!important; font-size:12px!important; box-shadow:none!important; background:#455348!important}
+.ss-craft-item.selected {outline:2px solid #ffdf69; background:#6d7446!important}
+#ss-crafting-status {min-height:20px; color:#ffe28a; font-size:12px}
+@media(max-width:560px) {
+ #ss-challenge-bar {top:56px; width:min(310px, calc(100vw - 16px)); padding:7px}
+ #ss-crafting-window {padding:10px}
+ #ss-crafting-layout {grid-template-columns:1fr; gap:10px}
+ #ss-crafting-items {grid-template-columns:repeat(5,minmax(0,1fr)); max-height:150px}
+ #ss-crafting-grid {grid-template-columns:repeat(3,58px)}
+}
