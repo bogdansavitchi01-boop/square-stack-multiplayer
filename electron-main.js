@@ -36,7 +36,8 @@ app.whenReady().then(() => {
     process.env.SQUARE_STACK_DATA_DIR =
         path.join(app.getPath("userData"), "server-data");
 
-    require("./server.js");
+    const localServer = require("./server.js");
+    await localServer.ready;
 
     mainWindow = new BrowserWindow({
         width: 1280,
