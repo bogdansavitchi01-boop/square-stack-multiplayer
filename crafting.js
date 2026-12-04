@@ -51,36 +51,59 @@
  function hasShelter(){
   if(typeof exportWorldData!=="function")return false;
   const data=exportWorldData(),edits=data&&Array.isArray(data.edits)?data.edits:[];
-  const built=new Set();
+  const built=new Set(),coords=[];
   for(const entry of edits){
    if(!Array.isArray(entry)||entry.length<2||Number(entry[1])<0)continue;
    const p=String(entry[0]).split(",").map(Number);
-   if(p.length===3&&p.every(Number.isFinite))built.add(p.join(","));
+   if(p.length!==3||!p.every(Number.isFinite))continue;
+   const k=p.join(",");
+   if(!built.has(k)){built.add(k);coords.push(p);}
   }
-  const has=(x,y,z)=>built.has(x+","+y+","+z);
-  // Caută fiecare posibilă placă de acoperiș, în toate cele patru orientări.
-  for(const key of built){
-   const [x,y,z]=key.split(",").map(Number);
-   for(const sx of [-1,1])for(const sz of [-1,1]){
-    let roof=true;
-    for(let dx=0;dx<3;dx++)for(let dz=0;dz<3;dz++){
-     if(!has(x+sx*dx,y,z+sz*dz))roof=false;
+  if(built.size<8)return false;
+  // Caută camere goale în interiorul construcției, fără un șablon fix:
+  // forma, lățimea, lungimea și înălțimea pot fi diferite.
+  let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+  for(const [x,y,z] of coords){
+   minX=Math.min(minX,x);minY=Math.min(minY,y);minZ=Math.min(minZ,z);
+   maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);maxZ=Math.max(maxZ,z);
+  }
+  const sx=maxX-minX+1,sy=maxY-minY+1,sz=maxZ-minZ+1;
+  const volume=sx*sy*sz;
+  // Limită de siguranță ca verificarea să nu blocheze jocul pentru construcții uriașe.
+  if(volume>250000)return false;
+  const key=(x,y,z)=>x+","+y+","+z;
+  const outside=new Set(),queue=[];
+  const push=(x,y,z)=>{
+   const k=key(x,y,z);
+   if(x<minX||x>maxX||y<minY||y>maxY||z<minZ||z>maxZ||built.has(k)||outside.has(k))return;
+   outside.add(k);queue.push([x,y,z]);
+  };
+  // Aerul care poate ajunge la marginea construcției este exterior.
+  for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++){push(x,y,minZ);push(x,y,maxZ);}
+  for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++){push(x,minY,z);push(x,maxY,z);}
+  for(let y=minY;y<=maxY;y++)for(let z=minZ;z<=maxZ;z++){push(minX,y,z);push(maxX,y,z);}
+  const dirs=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+  for(let i=0;i<queue.length;i++){
+   const [x,y,z]=queue[i];
+   for(const [dx,dy,dz] of dirs)push(x+dx,y+dy,z+dz);
+  }
+  // Orice buzunar de aer complet închis de blocurile construite este o cameră.
+  const seen=new Set(outside);
+  for(let x=minX+1;x<maxX;x++)for(let y=minY+1;y<maxY;y++)for(let z=minZ+1;z<maxZ;z++){
+   const first=key(x,y,z);
+   if(built.has(first)||seen.has(first))continue;
+   const region=[[x,y,z]];seen.add(first);
+   let hasHeight=false;
+   for(let i=0;i<region.length;i++){
+    const [cx,cy,cz]=region[i];
+    for(const [dx,dy,dz] of dirs){
+     const nx=cx+dx,ny=cy+dy,nz=cz+dz,nk=key(nx,ny,nz);
+     if(nx<=minX||nx>=maxX||ny<=minY||ny>=maxY||nz<=minZ||nz>=maxZ||built.has(nk)||seen.has(nk))continue;
+     seen.add(nk);region.push([nx,ny,nz]);
+     if(ny!==y)hasHeight=true;
     }
-    if(!roof)continue;
-    // Pereți de două blocuri înălțime pe contur; acceptă o deschidere
-    // de un bloc pentru ușă pe fiecare nivel.
-    let walls=true;
-    for(let level=1;level<=2;level++){
-     let present=0,total=0;
-     for(let dx=0;dx<3;dx++)for(let dz=0;dz<3;dz++){
-      if(dx!==0&&dx!==2&&dz!==0&&dz!==2)continue;
-      total++;
-      if(has(x+sx*dx,y-level,z+sz*dz))present++;
-     }
-     if(present<total-1)walls=false;
-    }
-    if(walls)return true;
    }
+   if(region.length>=4&&(hasHeight||region.length>=6))return true;
   }
   return false;
  }
