@@ -250,7 +250,7 @@ function mpJoin() {
                 id: "online-" + data.room,
                 name: data.room,
                 type: "normal",
-                mode: "creative",
+                mode: document.getElementById("mp-game-mode")?.value || "creative",
                 seed: data.seed,
                 data: null
             });
