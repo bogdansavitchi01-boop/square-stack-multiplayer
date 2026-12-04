@@ -250,7 +250,7 @@ const server = http.createServer(async (req, res) => {
 
     let filename = url.pathname.substring(1);
     if (!filename) filename = "index.html";
-    const allowedFile = /^[a-zA-Z0-9_.-]+\.(html|js|css|png|jpg|jpeg|webp)$/;
+    const allowedFile = /^[a-zA-Z0-9_.-]+\.(html|js|css|png|jpg|jpeg|webp|zip)$/;
     if (!allowedFile.test(filename) || filename === "server.js" ||
         filename === "package.json" || filename.startsWith(".")) {
         res.writeHead(404);
@@ -266,7 +266,8 @@ const server = http.createServer(async (req, res) => {
         ".png": "image/png",
         ".jpg": "image/jpeg",
         ".jpeg": "image/jpeg",
-        ".webp": "image/webp"
+        ".webp": "image/webp",
+        ".zip": "application/zip"
     };
     fs.readFile(filePath, (error, content) => {
         if (error) {
