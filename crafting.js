@@ -100,8 +100,15 @@
   const r=findRecipe();if(!r){el("ss-crafting-status").textContent="Rețetă necunoscută.";return;}
   const need={};grid.forEach(t=>{if(t>=0)need[t]=(need[t]||0)+1;});
   for(const [t,n] of Object.entries(need)){if(getCount(Number(t))<n){el("ss-crafting-status").textContent="Nu ai suficiente materiale.";return;}}
-  if(!add(r.out,r.count)){el("ss-crafting-status").textContent="Inventarul este plin.";return;}
+  // Eliberăm mai întâi sloturile ingredientelor, apoi adăugăm produsul.
+  // Dacă adăugarea eșuează, returnăm materialele consumate.
   for(const [t,n] of Object.entries(need))setCount(Number(t),n);
+  if(!add(r.out,r.count)){
+   for(const [t,n] of Object.entries(need))add(Number(t),n);
+   renderCrafting();
+   el("ss-crafting-status").textContent="Inventarul este plin. Eliberează un slot și încearcă din nou.";
+   return;
+  }
   grid=Array(9).fill(-1);selected=-1;renderCrafting();
   el("ss-crafting-status").textContent="Ai fabricat: "+r.name+"!";
   if(typeof ssChallengeEvent==="function")ssChallengeEvent("craft",r.out,r.count);
