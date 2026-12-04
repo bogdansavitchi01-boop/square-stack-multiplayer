@@ -367,9 +367,6 @@
         }
     }
 
-    // Funcție publică pentru fila „Moduri” din inventarul creativ
-    window.renderSquareStackModList = renderModList;
-
     // INSTALAREA UNUI MOD ZIP
 
     window.installSquareStackMod = async function () {
@@ -503,10 +500,49 @@
         };
     }
 
+      // ==========================================
+    // MODURI PREINSTALATE AUTOMAT
+    // ==========================================
+
+    const BUILTIN_MODS = [
+        "animals-mod.zip"
+    ];
+
+    async function installBuiltInMods() {
+        if (typeof JSZip === "undefined") return;
+
+        const installed = await allMods();
+        const installedIds = new Set(installed.map(m => m.id));
+
+        for (const url of BUILTIN_MODS) {
+            try {
+                const response = await fetch(url);
+                if (!response.ok) continue;
+
+                const bytes = await response.arrayBuffer();
+                const zip = await JSZip.loadAsync(bytes);
+                const manifest = await readManifest(zip);
+
+                if (!installedIds.has(manifest.id)) {
+                    await saveMod({
+                        id: manifest.id,
+                        name: manifest.name,
+                        version: manifest.version,
+                        bytes: bytes,
+                        enabled: true
+                    });
+                }
+            } catch (error) {
+                console.warn("Eroare la instalarea automata a modului:", url, error);
+            }
+        }
+    }
+
     // PORNIRE
 
     Mods.ready = (async () => {
         try {
+            await installBuiltInMods();
             await loadEnabledMods();
             await renderModList();
         } catch (error) {

@@ -1,236 +1,848 @@
-/* SQUARE STACK - TEXTURE PACKS
-   Instalare ZIP, salvare locala si aplicare peste materialele jocului.
+
+/*
+ SQUARE STACK - MULTI TEXTURE PACKS
+ Pachete multiple, combinare si salvare
 */
-(() => {
-    "use strict";
 
-    const DB_NAME = "SquareStackTexturePacks";
-    const STORE = "packs";
-    const originalMaps = Array.isArray(window.BLOCK_MATERIALS)
-        ? BLOCK_MATERIALS.map(material => material.map || null)
-        : [];
-    const activeTextures = new Map();
+const SS_ORIGINAL = BLOCK_MATERIALS.slice();
 
-    function status(message) {
-        const el = document.getElementById("texture-pack-status");
-        if (el) el.textContent = message;
+const SS_FILES = [
+    {
+        side: ["grass_block_side", "grass_side", "grass_block"],
+        top: ["grass_block_top", "grass_top"],
+        bottom: ["dirt"]
+    },
+    { all: ["dirt"] },
+    { all: ["stone"] },
+    {
+        side: ["oak_log", "log_oak", "log"],
+        top: ["oak_log_top", "log_oak_top", "log_top"]
+    },
+    { all: ["oak_leaves", "leaves_oak", "leaves"] },
+    { all: ["sand"] },
+    { all: ["coal_ore"] },
+    { all: ["copper_ore"] },
+    { all: ["iron_ore"] },
+    { all: ["gold_ore"] },
+    { all: ["diamond_ore"] },
+    { all: ["oak_planks", "planks_oak", "planks"] },
+    { all: ["cobblestone", "cobble"] },
+    { all: ["snow", "snow_block"] }
+];
+
+const SS_DB = "SquareStackTexturePacks";
+const SS_ACTIVE_KEY = "squareStackActiveTexturePacks";
+
+let ssEnabled = [];
+let ssVersion = 0;
+let ssResources = {
+    materials: new Set(),
+    textures: new Set()
+};
+
+try {
+    const saved = JSON.parse(
+        localStorage.getItem(SS_ACTIVE_KEY) || "[]"
+    );
+
+    if (Array.isArray(saved)) {
+        ssEnabled = saved.filter(
+            name => typeof name === "string"
+        );
     }
+} catch (error) {
+    console.warn(error);
+}
 
-    function database() {
-        return new Promise((resolve, reject) => {
-            const request = indexedDB.open(DB_NAME, 1);
-            request.onupgradeneeded = () => {
-                if (!request.result.objectStoreNames.contains(STORE)) {
-                    request.result.createObjectStore(STORE, { keyPath: "id" });
-                }
-            };
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
+function ssStatus(message) {
+    const element = document.getElementById(
+        "texture-pack-status"
+    );
+
+    if (element) element.textContent = message;
+
+    console.log("Square Stack:", message);
+}
+
+function ssSaveSelection() {
+    try {
+        localStorage.setItem(
+            SS_ACTIVE_KEY,
+            JSON.stringify(ssEnabled)
+        );
+    } catch (error) {
+        console.warn(error);
     }
+}
 
-    async function dbAction(mode, action) {
-        const db = await database();
-        return new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE, mode);
-            const request = action(tx.objectStore(STORE));
-            let result;
-            request.onsuccess = () => { result = request.result; };
-            tx.oncomplete = () => { db.close(); resolve(result); };
-            tx.onerror = () => { db.close(); reject(tx.error); };
-            tx.onabort = () => { db.close(); reject(tx.error); };
-        });
-    }
+/* ===================================
+   SALVARE IN INDEXEDDB
+   =================================== */
 
-    const getAll = () => dbAction("readonly", store => store.getAll());
-    const save = pack => dbAction("readwrite", store => store.put(pack));
-    const remove = id => dbAction("readwrite", store => store.delete(id));
+function ssDatabase(mode, action) {
+    return new Promise((resolve, reject) => {
+        const open = indexedDB.open(SS_DB, 1);
 
-    function normalize(value) {
-        return value.toLowerCase()
-            .replace(/\\.(png|jpg|jpeg|webp)$/i, "")
-            .replace(/[^a-z0-9]/g, "");
-    }
+        open.onupgradeneeded = () => {
+            const db = open.result;
 
-    function blockAliases(index) {
-        const name = window.BLOCK_TYPES?.[index]?.name || "";
-        const key = normalize(name);
-        const aliases = [key];
-        const known = {
-            grass: ["grass", "grassblock", "grassblocktop"],
-            dirt: ["dirt"],
-            stone: ["stone"],
-            oaklog: ["oaklog", "log", "logoak"],
-            leaves: ["leaves", "oakleaves", "leavesoak"],
-            sand: ["sand"],
-            coalore: ["coalore"],
-            copperore: ["copperore"],
-            ironore: ["ironore"],
-            goldore: ["goldore"],
-            diamondore: ["diamondore"],
-            oakplanks: ["oakplanks", "planks", "planksoak"],
-            cobblestone: ["cobblestone", "cobble"],
-            snow: ["snow", "snowblock"]
+            if (!db.objectStoreNames.contains("packs")) {
+                db.createObjectStore("packs");
+            }
         };
-        return [...new Set([...aliases, ...(known[key] || [])])];
-    }
 
-    async function loadTexture(blob) {
-        const url = URL.createObjectURL(blob);
-        try {
-            const texture = await new Promise((resolve, reject) => {
-                new THREE.TextureLoader().load(url, resolve, undefined, reject);
-            });
-            texture.magFilter = THREE.NearestFilter;
-            texture.minFilter = THREE.NearestFilter;
-            if ("colorSpace" in texture) texture.colorSpace = THREE.SRGBColorSpace;
-            return texture;
-        } finally {
-            URL.revokeObjectURL(url);
-        }
-    }
+        open.onerror = () => reject(open.error);
 
-    async function applyPacks() {
-        if (!window.BLOCK_MATERIALS || typeof JSZip === "undefined") return;
-        const packs = await getAll();
-        const chosen = new Map();
+        open.onsuccess = () => {
+            const db = open.result;
+            const tx = db.transaction("packs", mode);
 
-        for (const pack of packs) {
-            if (!pack.enabled) continue;
-            for (const file of pack.files || []) {
-                const filename = file.name.split("/").pop();
-                const key = normalize(filename);
-                for (let i = 0; i < BLOCK_MATERIALS.length; i++) {
-                    if (blockAliases(i).some(alias => key === alias || key.startsWith(alias))) {
-                        chosen.set(i, file.blob);
-                    }
-                }
-            }
-        }
+            const request = action(
+                tx.objectStore("packs")
+            );
 
-        for (let i = 0; i < BLOCK_MATERIALS.length; i++) {
-            const material = BLOCK_MATERIALS[i];
-            if (!material) continue;
-            const blob = chosen.get(i);
-            if (!blob) {
-                if (originalMaps[i] && material.map !== originalMaps[i]) {
-                    material.map?.dispose?.();
-                    material.map = originalMaps[i];
-                    material.needsUpdate = true;
-                }
-                continue;
-            }
-            const texture = await loadTexture(blob);
-            material.map?.dispose?.();
-            material.map = texture;
-            material.needsUpdate = true;
-        }
-        refreshWorld();
-    }
+            let result;
 
-    function refreshWorld() {
-        if (!window.WORLD_SCENE || !window.WORLD_CHUNKS) return;
-        for (const group of WORLD_CHUNKS.values()) {
-            group.traverse(object => {
-                if (object.isMesh) object.material.needsUpdate = true;
-            });
-        }
-    }
-
-    async function showPackList() {
-        const container = document.getElementById("texture-pack-list");
-        if (!container) return;
-        container.replaceChildren();
-        const packs = await getAll();
-        if (!packs.length) {
-            container.textContent = "Nu ai instalat niciun Texture Pack.";
-            return;
-        }
-        for (const pack of packs) {
-            const row = document.createElement("div");
-            row.style.cssText = "display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap";
-            const toggle = document.createElement("input");
-            toggle.type = "checkbox";
-            toggle.checked = !!pack.enabled;
-            toggle.setAttribute("aria-label", "Activează " + pack.name);
-            toggle.onchange = async () => {
-                pack.enabled = toggle.checked;
-                await save(pack);
-                await applyPacks();
-                status("Setările pentru " + pack.name + " au fost salvate.");
+            request.onsuccess = () => {
+                result = request.result;
             };
-            const label = document.createElement("span");
-            label.textContent = pack.name;
-            const del = document.createElement("button");
-            del.type = "button";
-            del.textContent = "Șterge";
-            del.onclick = async () => {
-                if (!confirm("Ștergi texture pack-ul " + pack.name + "?")) return;
-                await remove(pack.id);
-                await showPackList();
-                await applyPacks();
-                status("Texture Pack șters.");
+
+            tx.oncomplete = () => {
+                db.close();
+                resolve(result);
             };
-            row.append(toggle, label, del);
-            container.appendChild(row);
-        }
+
+            tx.onerror = () => {
+                db.close();
+                reject(tx.error);
+            };
+
+            tx.onabort = () => {
+                db.close();
+                reject(tx.error || Error("Salvare anulata"));
+            };
+        };
+    });
+}
+
+/* ===================================
+   NUMELE TEXTURILOR
+   =================================== */
+
+function ssDefinition(type) {
+    if (SS_FILES[type]) {
+        return SS_FILES[type];
     }
 
-    window.installTexturePack = async function () {
-        const input = document.getElementById("texture-pack-file");
-        const file = input?.files?.[0];
-        if (!file) return status("Alege un fișier ZIP.");
-        if (!file.name.toLowerCase().endsWith(".zip")) return status("Texture Pack-ul trebuie să fie ZIP.");
-        if (file.size > 80 * 1024 * 1024) return status("Fișierul depășește limita de 80 MB.");
-        if (typeof JSZip === "undefined") return status("Biblioteca ZIP nu s-a încărcat.");
+    const name = BLOCK_TYPES[type]?.name || "";
 
-        try {
-            status("Se verifică " + file.name + "...");
-            const zip = await JSZip.loadAsync(await file.arrayBuffer());
-            const files = [];
-            for (const entry of Object.values(zip.files)) {
-                if (entry.dir || !/\.(png|jpg|jpeg|webp)$/i.test(entry.name)) continue;
-                const blob = await entry.async("blob");
-                if (blob.size) files.push({ name: entry.name, blob });
-            }
-            if (!files.length) return status("Nu am găsit imagini PNG/JPG în ZIP.");
-            const pack = {
-                id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
-                name: file.name.replace(/\.zip$/i, ""),
-                enabled: true,
-                files
-            };
-            await save(pack);
-            await applyPacks();
-            await showPackList();
-            status("Texture Pack instalat: " + files.length + " imagini găsite.");
-            input.value = "";
-        } catch (error) {
-            console.error("Square Stack Texture Packs:", error);
-            status("Eroare la instalare: " + error.message);
-        }
+    return {
+        all: [
+            name.toLowerCase().replace(
+                /[^a-z0-9]+/g,
+                "_"
+            )
+        ]
     };
+}
 
-    window.resetTexturePack = async function () {
-        try {
-            for (const pack of await getAll()) await remove(pack.id);
-            await applyPacks();
-            await showPackList();
-            status("Texturile originale sunt active.");
-        } catch (error) {
-            status("Nu am putut reseta texturile: " + error.message);
-        }
-    };
+/* ===================================
+   CAUTARE PNG IN ZIP
+   =================================== */
 
-    document.addEventListener("DOMContentLoaded", async () => {
-        try {
-            await applyPacks();
-            await showPackList();
-        } catch (error) {
-            console.error("Square Stack Texture Packs:", error);
-            status("Texture Packs: " + error.message);
+function ssFindImages(zip) {
+    const images = new Map();
+    const names = new Set();
+
+    for (let i = 0; i < BLOCK_MATERIALS.length; i++) {
+        const definition = ssDefinition(i);
+
+        for (const aliases of Object.values(definition)) {
+            for (const name of aliases) {
+                names.add(name);
+            }
         }
+    }
+
+    for (const entry of Object.values(zip.files)) {
+        if (entry.dir) continue;
+
+        const filename = entry.name
+            .toLowerCase()
+            .replace(/\\/g, "/");
+
+        if (!filename.endsWith(".png")) continue;
+
+        const name = filename
+            .split("/")
+            .pop()
+            .replace(/\.png$/, "");
+
+        if (!names.has(name)) continue;
+
+        let priority = 0;
+
+        if (
+            /(?:^|\/)assets\/minecraft\/textures\/blocks?\//.test(
+                filename
+            )
+        ) {
+            priority = 4;
+        } else if (
+            /(?:^|\/)textures\/blocks?\//.test(filename)
+        ) {
+            priority = 3;
+        } else if (
+            /(?:^|\/)blocks?\//.test(filename)
+        ) {
+            priority = 2;
+        } else if (filename === name + ".png") {
+            priority = 1;
+        }
+
+        if (!priority) continue;
+
+        const previous = images.get(name);
+
+        if (!previous || previous.priority < priority) {
+            images.set(name, { entry, priority });
+        }
+    }
+
+    return images;
+}
+
+/* ===================================
+   INCARCARE TEXTURA
+   =================================== */
+
+async function ssLoadImage(entry) {
+    if (entry._data?.uncompressedSize > 8 * 1024 * 1024) {
+        throw Error("Imagine prea mare");
+    }
+
+    const blob = await entry.async("blob");
+
+    if (blob.size > 8 * 1024 * 1024) {
+        throw Error("Imagine prea mare");
+    }
+
+    const url = URL.createObjectURL(blob);
+
+    let texture;
+
+    try {
+        texture = await new Promise((resolve, reject) => {
+            new THREE.TextureLoader().load(
+                url,
+                resolve,
+                undefined,
+                reject
+            );
+        });
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+
+    const image = texture.image;
+
+    if (
+        !image ||
+        image.width < 1 ||
+        image.height < 1 ||
+        image.width > 1024 ||
+        image.height > 8192
+    ) {
+        texture.dispose();
+        throw Error("Dimensiuni neacceptate");
+    }
+
+    // Pentru texturi animate folosim primul cadru.
+    if (
+        image.height > image.width &&
+        image.height % image.width === 0
+    ) {
+        const canvas = document.createElement("canvas");
+
+        canvas.width = image.width;
+        canvas.height = image.width;
+
+        canvas.getContext("2d").drawImage(
+            image,
+            0, 0, image.width, image.width,
+            0, 0, image.width, image.width
+        );
+
+        texture.dispose();
+        texture = new THREE.CanvasTexture(canvas);
+    }
+
+    texture.magFilter = THREE.NearestFilter;
+    texture.minFilter = THREE.NearestFilter;
+    texture.generateMipmaps = false;
+
+    if (THREE.sRGBEncoding !== undefined) {
+        texture.encoding = THREE.sRGBEncoding;
+    }
+
+    texture.needsUpdate = true;
+
+    return texture;
+}
+
+async function ssGetTexture(index, aliases, cache, resources) {
+    for (const alias of aliases || []) {
+        const found = index.get(alias);
+
+        if (!found) continue;
+
+        const entry = found.entry;
+
+        if (!cache.has(entry.name)) {
+            const loading = ssLoadImage(entry)
+                .then(texture => {
+                    resources.textures.add(texture);
+                    return texture;
+                })
+                .catch(error => {
+                    console.warn(
+                        "Textura ignorata:",
+                        entry.name,
+                        error.message
+                    );
+
+                    return null;
+                });
+
+            cache.set(entry.name, loading);
+        }
+
+        const texture = await cache.get(entry.name);
+
+        if (texture) return texture;
+    }
+
+    return null;
+}
+
+/* ===================================
+   MATERIALE 3D
+   =================================== */
+
+function ssMaterial(texture, type, resources) {
+    const material = new THREE.MeshLambertMaterial({
+        map: texture,
+        color: 0xffffff,
+        transparent: type === 4,
+        alphaTest: type === 4 ? 0.5 : 0
     });
 
-    console.log("Square Stack Texture Packs activ.");
-})();
+    resources.materials.add(material);
+
+    return material;
+}
+
+function ssDispose(resources) {
+    for (const material of resources.materials) {
+        material.dispose();
+    }
+
+    for (const texture of resources.textures) {
+        texture.dispose();
+    }
+}
+
+/* ===================================
+   ACTUALIZARE LUME 3D
+   =================================== */
+
+function ssRefreshWorld() {
+    if (
+        typeof WORLD_CHUNKS === "undefined" ||
+        typeof BLOCK_GEOMETRY === "undefined"
+    ) {
+        return;
+    }
+
+    for (const chunk of WORLD_CHUNKS.values()) {
+        chunk.traverse(object => {
+            if (!object.isMesh) return;
+            if (object.geometry !== BLOCK_GEOMETRY) return;
+
+            const type = object.userData.type;
+
+            if (
+                Number.isInteger(type) &&
+                BLOCK_MATERIALS[type]
+            ) {
+                object.material = BLOCK_MATERIALS[type];
+            }
+        });
+    }
+}
+
+/* ===================================
+   COMBINARE TEXTURE PACKS
+   =================================== */
+
+async function ssApplyPacks() {
+    const version = ++ssVersion;
+
+    const next = {
+        materials: new Set(),
+        textures: new Set(),
+        mapping: SS_ORIGINAL.slice()
+    };
+
+    try {
+        if (
+            ssEnabled.length &&
+            typeof JSZip === "undefined"
+        ) {
+            throw Error("Biblioteca JSZip nu este incarcata");
+        }
+
+        const changed = new Set();
+
+        // Primul pachet = baza.
+        // Ultimul activat = prioritate mai mare.
+
+        for (const name of ssEnabled) {
+            if (version !== ssVersion) {
+                ssDispose(next);
+                return;
+            }
+
+            const stored = await ssDatabase(
+                "readonly",
+                store => store.get(name)
+            );
+
+            if (!stored?.data) continue;
+
+            const zip = await JSZip.loadAsync(stored.data);
+            const index = ssFindImages(zip);
+            const cache = new Map();
+
+            for (
+                let type = 0;
+                type < BLOCK_MATERIALS.length;
+                type++
+            ) {
+                const definition = ssDefinition(type);
+
+                if (definition.all) {
+                    const texture = await ssGetTexture(
+                        index,
+                        definition.all,
+                        cache,
+                        next
+                    );
+
+                    if (texture) {
+                        next.mapping[type] = ssMaterial(
+                            texture,
+                            type,
+                            next
+                        );
+
+                        changed.add(type);
+                    }
+
+                    continue;
+                }
+
+                const side = await ssGetTexture(
+                    index,
+                    definition.side,
+                    cache,
+                    next
+                );
+
+                const top = await ssGetTexture(
+                    index,
+                    definition.top,
+                    cache,
+                    next
+                );
+
+                const bottom = await ssGetTexture(
+                    index,
+                    definition.bottom,
+                    cache,
+                    next
+                );
+
+                if (!side && !top && !bottom) {
+                    continue;
+                }
+
+                const previous = next.mapping[type];
+
+                const faces = Array.isArray(previous)
+                    ? previous.slice()
+                    : Array(6).fill(previous);
+
+                // Dreapta, stanga, sus, jos,
+                // fata si spate.
+
+                if (side) {
+                    const material = ssMaterial(
+                        side,
+                        type,
+                        next
+                    );
+
+                    for (const face of [0, 1, 4, 5]) {
+                        faces[face] = material;
+                    }
+                }
+
+                if (top) {
+                    faces[2] = ssMaterial(top, type, next);
+                }
+
+                if (bottom) {
+                    faces[3] = ssMaterial(
+                        bottom,
+                        type,
+                        next
+                    );
+                }
+
+                next.mapping[type] = faces;
+                changed.add(type);
+            }
+        }
+
+        if (version !== ssVersion) {
+            ssDispose(next);
+            return;
+        }
+
+        for (
+            let i = 0;
+            i < BLOCK_MATERIALS.length;
+            i++
+        ) {
+            BLOCK_MATERIALS[i] = next.mapping[i];
+        }
+
+        ssRefreshWorld();
+
+        const previous = ssResources;
+        ssResources = next;
+
+        ssDispose(previous);
+
+        if (ssEnabled.length) {
+            ssStatus(
+                ssEnabled.length +
+                " pachet(e) active. " +
+                changed.size + "/" +
+                BLOCK_MATERIALS.length +
+                " tipuri de blocuri modificate."
+            );
+        } else {
+            ssStatus("Texturile originale sunt active.");
+        }
+
+    } catch (error) {
+        ssDispose(next);
+
+        if (version === ssVersion) {
+            ssStatus("Eroare: " + error.message);
+        }
+    }
+}
+
+/* ===================================
+   LISTA PACHETELOR
+   =================================== */
+
+async function ssShowPackList() {
+    const list = document.getElementById(
+        "texture-pack-list"
+    );
+
+    if (!list) return;
+
+    const names = (
+        await ssDatabase(
+            "readonly",
+            store => store.getAllKeys()
+        )
+    )
+        .filter(name => name !== "installed")
+        .sort();
+
+    list.replaceChildren();
+
+    if (!names.length) {
+        list.textContent = "Nu ai pachete instalate.";
+        return;
+    }
+
+    const info = document.createElement("p");
+
+    info.textContent =
+        "Bifeaza pachetele dorite. " +
+        "Ultimul activat are prioritate.";
+
+    list.append(info);
+
+    for (const name of names) {
+        const row = document.createElement("div");
+
+        row.style.cssText =
+            "display:flex;align-items:center;" +
+            "gap:8px;margin:8px 0;flex-wrap:wrap";
+
+        const label = document.createElement("label");
+        const checkbox = document.createElement("input");
+
+        checkbox.type = "checkbox";
+        checkbox.checked = ssEnabled.includes(name);
+
+        checkbox.onchange = async () => {
+            ssEnabled = ssEnabled.filter(
+                item => item !== name
+            );
+
+            if (checkbox.checked) {
+                ssEnabled.push(name);
+            }
+
+            ssSaveSelection();
+
+            await ssApplyPacks();
+            await ssShowPackList();
+        };
+
+        label.append(
+            checkbox,
+            document.createTextNode(" " + name)
+        );
+
+        const remove = document.createElement("button");
+
+        remove.type = "button";
+        remove.textContent = "Sterge";
+
+        remove.onclick = async () => {
+            if (!confirm("Stergi " + name + "?")) {
+                return;
+            }
+
+            await ssDatabase(
+                "readwrite",
+                store => store.delete(name)
+            );
+
+            ssEnabled = ssEnabled.filter(
+                item => item !== name
+            );
+
+            ssSaveSelection();
+
+            await ssApplyPacks();
+            await ssShowPackList();
+        };
+
+        row.append(label, remove);
+        list.append(row);
+    }
+}
+
+/* ===================================
+   INSTALARE PACHET
+   =================================== */
+
+async function installTexturePack() {
+    const file = document.getElementById(
+        "texture-pack-file"
+    )?.files?.[0];
+
+    if (!file) {
+        alert("Alege un Texture Pack!");
+        return;
+    }
+
+    if (!/\.(zip|mcpack)$/i.test(file.name)) {
+        alert("Alege un ZIP sau MCPACK!");
+        return;
+    }
+
+    if (file.size > 60 * 1024 * 1024) {
+        alert("Pachetul depaseste 60 MB!");
+        return;
+    }
+
+    try {
+        if (typeof JSZip === "undefined") {
+            throw Error("JSZip nu este incarcat");
+        }
+
+        ssStatus("Se instaleaza " + file.name + "...");
+
+        const data = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(data);
+
+        if (!ssFindImages(zip).size) {
+            throw Error(
+                "Nu am gasit texturi compatibile."
+            );
+        }
+
+        await ssDatabase(
+            "readwrite",
+            store => store.put(
+                { name: file.name, data },
+                file.name
+            )
+        );
+
+        ssEnabled = ssEnabled.filter(
+            name => name !== file.name
+        );
+
+        ssEnabled.push(file.name);
+        ssSaveSelection();
+
+        await ssApplyPacks();
+        await ssShowPackList();
+
+    } catch (error) {
+        ssStatus("Instalare esuata: " + error.message);
+    }
+}
+
+/* ===================================
+   RESTAURARE TEXTURI ORIGINALE
+   =================================== */
+
+async function resetTexturePack() {
+    ssEnabled = [];
+    ssSaveSelection();
+
+    await ssApplyPacks();
+    await ssShowPackList();
+}
+
+/* ===================================
+   PORNIRE AUTOMATA
+   =================================== */
+
+/* ===================================
+   TEXTURE PACK-URI PREINSTALATE
+   =================================== */
+
+const SS_BUILTIN_PACKS = [
+    "textura1.zip",
+    "textura2.zip"
+];
+
+async function ssInstallBuiltInPacks() {
+    if (typeof JSZip === "undefined") return;
+
+    const existingNames = await ssDatabase(
+        "readonly",
+        store => store.getAllKeys()
+    );
+
+    let addedAny = false;
+
+    for (const filename of SS_BUILTIN_PACKS) {
+        // Daca este deja instalat, trecem mai departe
+        if (existingNames.includes(filename)) continue;
+
+        try {
+            const response = await fetch(filename);
+            if (!response.ok) continue;
+
+            const data = await response.arrayBuffer();
+            const zip = await JSZip.loadAsync(data);
+
+            if (!ssFindImages(zip).size) continue;
+
+            await ssDatabase(
+                "readwrite",
+                store => store.put(
+                    { name: filename, data },
+                    filename
+                )
+            );
+
+            if (!ssEnabled.includes(filename)) {
+                ssEnabled.push(filename);
+            }
+
+            addedAny = true;
+        } catch (error) {
+            console.warn("Nu s-a putut incarca textura automata:", filename, error);
+        }
+    }
+
+    if (addedAny) {
+        ssSaveSelection();
+    }
+}
+
+/* ===================================
+   PORNIRE AUTOMATA
+   =================================== */
+
+async function ssStartTexturePacks() {
+    try {
+        // Pastreaza pachetul din modulul vechi.
+        const old = await ssDatabase(
+            "readonly",
+            store => store.get("installed")
+        );
+
+        if (old?.name && old.data) {
+            await ssDatabase(
+                "readwrite",
+                store => store.put(old, old.name)
+            );
+
+            await ssDatabase(
+                "readwrite",
+                store => store.delete("installed")
+            );
+
+            if (!ssEnabled.includes(old.name)) {
+                ssEnabled.push(old.name);
+            }
+
+            ssSaveSelection();
+        }
+
+        // Instaleaza si activeaza automat textura1.zip si textura2.zip
+        await ssInstallBuiltInPacks();
+
+        const names = await ssDatabase(
+            "readonly",
+            store => store.getAllKeys()
+        );
+
+        ssEnabled = ssEnabled.filter(
+            name => names.includes(name)
+        );
+
+        ssSaveSelection();
+
+        await ssShowPackList();
+        await ssApplyPacks();
+
+    } catch (error) {
+        ssStatus(
+            "Nu se pot incarca pachetele: " +
+            error.message
+        );
+    }
+}
+
+ssStartTexturePacks();
+
+console.log("Square Stack Multi Texture Packs activ!");
