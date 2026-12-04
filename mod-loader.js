@@ -513,42 +513,62 @@
     ];
 
     async function installBuiltInMods() {
-        if (typeof JSZip === "undefined") return;
+        if (typeof JSZip === "undefined") {
+            return { installed: 0, errors: ["Biblioteca JSZip nu s-a încărcat"] };
+        }
 
-        const installed = await allMods();
-        const installedIds = new Set(installed.map(m => m.id));
+        let installedCount = 0;
+        const errors = [];
 
-        for (const url of BUILTIN_MODS) {
+        for (const filename of BUILTIN_MODS) {
             try {
-                const response = await fetch(url);
-                if (!response.ok) continue;
+                const url = new URL(filename, document.baseURI).href;
+                const response = await fetch(url, { cache: "no-store" });
+
+                if (!response.ok) {
+                    throw Error("HTTP " + response.status + " la " + filename);
+                }
 
                 const bytes = await response.arrayBuffer();
+                if (!bytes.byteLength) throw Error("ZIP gol: " + filename);
+
                 const zip = await JSZip.loadAsync(bytes);
                 const manifest = await readManifest(zip);
 
-                if (!installedIds.has(manifest.id)) {
-                    await saveMod({
-                        id: manifest.id,
-                        name: manifest.name,
-                        version: manifest.version,
-                        bytes: bytes,
-                        enabled: true
-                    });
-                }
+                // Actualizează și modurile preinstalate deja salvate în IndexedDB.
+                await saveMod({
+                    id: manifest.id,
+                    name: manifest.name,
+                    version: manifest.version,
+                    bytes,
+                    enabled: true
+                });
+
+                installedCount++;
+                console.log("Square Stack: mod instalat:", manifest.name);
             } catch (error) {
-                console.warn("Eroare la instalarea automata a modului:", url, error);
+                errors.push(filename + ": " + error.message);
+                console.error("Eroare la instalarea automată:", filename, error);
             }
         }
+
+        return { installed: installedCount, errors };
     }
 
     // PORNIRE
 
     Mods.ready = (async () => {
         try {
-            await installBuiltInMods();
+            const result = await installBuiltInMods();
             await loadEnabledMods();
             await renderModList();
+
+            if (result.errors.length) {
+                status(
+                    "Instalate " + result.installed + "/" + BUILTIN_MODS.length +
+                    " moduri. Probleme: " + result.errors.join(" | ")
+                );
+            }
         } catch (error) {
             console.error(error);
             status("ModLoader: " + error.message);
