@@ -161,6 +161,7 @@ function updateGameModeButton() {
         ? "🎨 Creative"
         : "⛏️ Survival";
     button.title = "Schimbă modul de joc";
+    if (typeof ssSetModeUI === "function") ssSetModeUI(INVENTORY_GAME_MODE);
 }
 
 // ==========================================
