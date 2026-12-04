@@ -277,6 +277,7 @@ const server = http.createServer(async (req, res) => {
 
 const wss = new WebSocketServer({ server, maxPayload: 120000 });
 const players = new Map();
+const roomVehicles = new Map();
 
 function send(ws, message) {
     if (ws.readyState === 1) ws.send(JSON.stringify(message));
@@ -353,7 +354,8 @@ async function handleJoin(ws, data) {
         yaw: 0,
         skin: skinResult.rows[0] ? skinResult.rows[0].skin_data : null,
         lastSkinAt: 0,
-        lastChatAt: 0
+        lastChatAt: 0,
+        lastVehicleAt: 0
     };
 
     const others = Array.from(players.values())
@@ -366,7 +368,8 @@ async function handleJoin(ws, data) {
         room: room,
         seed: roomResult.rows[0].seed,
         blocks: roomResult.rows[0].blocks || {},
-        players: others
+        players: others,
+        vehicles: Array.from(roomVehicles.get(room) || []).map(([, vehicle]) => vehicle)
     });
 
     for (const other of players.values()) {
@@ -451,6 +454,22 @@ wss.on("connection", (ws, request) => {
                     position: info.position,
                     yaw: info.yaw
                 }, ws);
+                return;
+            }
+
+            if (data.type === "vehicle") {
+                const { id, x, y, z, heading, speed } = data;
+                if (typeof id !== "string" || !/^[a-z0-9_-]{1,40}$/.test(id) ||
+                    ![x, y, z, heading, speed].every(Number.isFinite) ||
+                    Math.abs(x) > 100000 || Math.abs(y) > 10000 ||
+                    Math.abs(z) > 100000 || Math.abs(heading) > 1000 ||
+                    Math.abs(speed) > 100) return;
+                if (Date.now() - info.lastVehicleAt < 60) return;
+                info.lastVehicleAt = Date.now();
+                if (!roomVehicles.has(info.room)) roomVehicles.set(info.room, new Map());
+                const vehicle = { id, x, y, z, heading, speed };
+                roomVehicles.get(info.room).set(id, vehicle);
+                broadcast(info.room, { type: "vehicle", vehicle }, ws);
                 return;
             }
 
