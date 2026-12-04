@@ -136,7 +136,7 @@
     if (typeof keys!=="undefined") {
       keys.forward=keys.back=keys.left=keys.right=keys.sprint=false;
     }
-    car.speed += (drive.w?10:0) + (drive.s?-6:0);
+    car.speed += ((drive.w?10:0) + (drive.s?-6:0)) * dt;
     car.speed *= drive.brake ? Math.max(0,1-9*dt) : Math.max(0,1-(drive.hand?3.8:1.0)*dt);
     car.speed=THREE.MathUtils.clamp(car.speed,-5,drive.hand?12:20);
     const steer=(drive.a?1:0)-(drive.d?1:0);
