@@ -192,7 +192,7 @@ function renderInventory() {
 
         if (item && item.type >= 0) {
 
-            const icon = INVENTORY_BLOCK_ICONS[item.type] || "🧱";
+            const icon = (window.SS_CRAFT_ITEMS && window.SS_CRAFT_ITEMS[item.type] && window.SS_CRAFT_ITEMS[item.type].icon) || INVENTORY_BLOCK_ICONS[item.type] || "🧱";
 
             const amount =
                 item.count === Infinity
@@ -204,8 +204,7 @@ function renderInventory() {
                 <small>${amount}</small>
             `;
 
-            button.title =
-                INVENTORY_BLOCK_NAMES[item.type] || "Bloc";
+            button.title = (window.SS_CRAFT_ITEMS && window.SS_CRAFT_ITEMS[item.type] && window.SS_CRAFT_ITEMS[item.type].name) || INVENTORY_BLOCK_NAMES[item.type] || "Bloc";
 
         } else {
 
@@ -455,13 +454,11 @@ function importInventoryData(data) {
 // ==========================================
 
 function getBlockName(type) {
-
-    return INVENTORY_BLOCK_NAMES[type] || "Bloc necunoscut";
+    return (window.SS_CRAFT_ITEMS && window.SS_CRAFT_ITEMS[type] && window.SS_CRAFT_ITEMS[type].name) || INVENTORY_BLOCK_NAMES[type] || "Bloc necunoscut";
 }
 
 function getBlockIcon(type) {
-
-    return INVENTORY_BLOCK_ICONS[type] || "🧱";
+    return (window.SS_CRAFT_ITEMS && window.SS_CRAFT_ITEMS[type] && window.SS_CRAFT_ITEMS[type].icon) || INVENTORY_BLOCK_ICONS[type] || "🧱";
 }
 
 
