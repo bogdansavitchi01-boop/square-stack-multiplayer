@@ -1,16 +1,17 @@
 {
   "name": "square-stack-multiplayer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Square Stack Multiplayer Online",
   "main": "electron-main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis --x64 --publish never"
+    "dist:win": "electron-builder --win nsis --x64"
   },
   "dependencies": {
     "ws": "^8.22.2",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "electron-updater": "^6.6.2"
   },
   "devDependencies": {
     "electron": "^45.2.3",
@@ -48,6 +49,14 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Square Stack"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "bogdansavitchi01-boop",
+        "repo": "square-stack-multiplayer",
+        "releaseType": "release"
+      }
+    ]
   }
 }
