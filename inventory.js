@@ -145,6 +145,7 @@ function setInventoryGameMode(mode) {
         renderFullInventory();
     }
     updateGameModeButton();
+    saveInventorySnapshot();
     if (typeof ssSetModeUI === "function") ssSetModeUI(INVENTORY_GAME_MODE);
 }
 
@@ -234,7 +235,6 @@ function selectInventorySlot(index) {
     SELECTED_SLOT = index;
 
     renderInventory();
-    saveInventorySnapshot();
     saveInventorySnapshot();
 }
 
