@@ -22,15 +22,19 @@ if (!process.env.DATABASE_URL) {
     process.exit(1);
 }
 
-const database = new Pool({
+const database = process.env.DATABASE_URL ? new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: { rejectUnauthorized: false },
     max: 5,
     connectionTimeoutMillis: 10000,
     idleTimeoutMillis: 30000
-});
+}) : null;
 
-database.on("error", error => console.error("Eroare PostgreSQL:", error.message));
+if (database) {
+    database.on("error", error => console.error("Eroare PostgreSQL:", error.message));
+} else {
+    console.warn("Square Stack: pornire locala fara baza de date; multiplayerul necesita conexiune la server.");
+}
 
 const dataFolder = path.join(__dirname, "server-data");
 
@@ -43,6 +47,7 @@ function readJSON(name, fallback) {
 }
 
 async function initializeDatabase() {
+    if (!database) return;
     await database.query(
         "CREATE TABLE IF NOT EXISTS square_accounts (" +
         "username_key TEXT PRIMARY KEY, display_name TEXT NOT NULL, salt TEXT NOT NULL, " +
@@ -215,6 +220,10 @@ const server = http.createServer(async (req, res) => {
 
     const url = new URL(req.url, "http://localhost");
     if (url.pathname === "/api/account" && req.method === "POST") {
+        if (!database) {
+            reply(res, 503, { error: "Conturile multiplayer necesita conexiune la server." });
+            return;
+        }
         await accountRequest(req, res);
         return;
     }
@@ -308,6 +317,10 @@ function validSkin(skin) {
 }
 
 async function handleJoin(ws, data) {
+    if (!database) {
+        send(ws, { type: "error", message: "Multiplayerul nu este disponibil in modul local. Conecteaza-te la serverul Square Stack." });
+        return;
+    }
     const token = String(data.token || "");
     if (!/^[a-f0-9]{64}$/.test(token)) {
         send(ws, { type: "error", message: "Conecteaza-te din nou la cont." });
@@ -533,7 +546,11 @@ async function start() {
     });
 }
 
-start().catch(error => {
+const ready = start();
+
+ready.catch(error => {
     console.error("Serverul nu a putut porni:", error.message);
     process.exit(1);
 });
+
+module.exports = { server, ready };
