@@ -742,6 +742,14 @@ const SS_BUILTIN_PACKS = [
     "textura2.zip"
 ];
 
+// textura1.zip este descarcata din GitHub Releases.
+const SS_BUILTIN_PACK_URLS = {
+    "textura1.zip": "https://github.com/bogdansavitchi01-boop/square-stack-multiplayer/releases/latest/download/textura1.zip"
+};
+
+const SS_TEXTURA1_RELEASE_KEY = "squareStackTextura1Release";
+const SS_TEXTURA1_RELEASE_VERSION = "v1";
+
 async function ssInstallBuiltInPacks() {
     if (typeof JSZip === "undefined") return;
 
@@ -753,17 +761,28 @@ async function ssInstallBuiltInPacks() {
     let addedAny = false;
 
     for (const filename of SS_BUILTIN_PACKS) {
-        // Daca este deja instalat, trecem mai departe
-        if (existingNames.includes(filename)) continue;
+        const remoteUpdateNeeded =
+            filename === "textura1.zip" &&
+            localStorage.getItem(SS_TEXTURA1_RELEASE_KEY) !== SS_TEXTURA1_RELEASE_VERSION;
+
+        if (existingNames.includes(filename) && !remoteUpdateNeeded) continue;
 
         try {
-            const response = await fetch(filename);
-            if (!response.ok) continue;
+            const url = SS_BUILTIN_PACK_URLS[filename] || filename;
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                console.warn("Pachetul automat nu este disponibil:", filename, response.status);
+                continue;
+            }
 
             const data = await response.arrayBuffer();
             const zip = await JSZip.loadAsync(data);
 
-            if (!ssFindImages(zip).size) continue;
+            if (!ssFindImages(zip).size) {
+                console.warn("Nu au fost gasite texturi compatibile in:", filename);
+                continue;
+            }
 
             await ssDatabase(
                 "readwrite",
@@ -772,6 +791,13 @@ async function ssInstallBuiltInPacks() {
                     filename
                 )
             );
+
+            if (filename === "textura1.zip") {
+                localStorage.setItem(
+                    SS_TEXTURA1_RELEASE_KEY,
+                    SS_TEXTURA1_RELEASE_VERSION
+                );
+            }
 
             if (!ssEnabled.includes(filename)) {
                 ssEnabled.push(filename);
@@ -787,7 +813,6 @@ async function ssInstallBuiltInPacks() {
         ssSaveSelection();
     }
 }
-
 /* ===================================
    PORNIRE AUTOMATA
    =================================== */
