@@ -30,7 +30,7 @@ function configureAutoUpdates() {
     }, 10000);
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
     process.env.PORT = "3987";
 
     process.env.SQUARE_STACK_DATA_DIR =
