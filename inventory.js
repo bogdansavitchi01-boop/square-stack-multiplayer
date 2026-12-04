@@ -234,6 +234,8 @@ function selectInventorySlot(index) {
     SELECTED_SLOT = index;
 
     renderInventory();
+    saveInventorySnapshot();
+    saveInventorySnapshot();
 }
 
 
@@ -276,6 +278,7 @@ function addInventoryItem(type, amount = 1) {
             item.count += amount;
 
             renderInventory();
+            saveInventorySnapshot();
 
             return true;
         }
@@ -290,6 +293,7 @@ function addInventoryItem(type, amount = 1) {
             item.count = amount;
 
             renderInventory();
+            saveInventorySnapshot();
 
             return true;
         }
@@ -327,6 +331,7 @@ function useSelectedBlock() {
     }
 
     renderInventory();
+    saveInventorySnapshot();
 
     return true;
 }
@@ -358,6 +363,31 @@ function previousInventorySlot() {
     renderInventory();
 }
 
+
+// Salvează imediat inventarul în datele lumii curente, fără să rescrie terenul.
+function saveInventorySnapshot() {
+    try {
+        if (typeof currentWorldId === "undefined" || !currentWorldId ||
+            typeof getWorlds !== "function" || typeof saveWorlds !== "function") {
+            return false;
+        }
+
+        const worlds = getWorlds();
+        const world = worlds.find(item => item.id === currentWorldId);
+        if (!world) return false;
+
+        if (!world.data || typeof world.data !== "object") {
+            world.data = {};
+        }
+
+        world.data.inventory = exportInventoryData();
+        saveWorlds(worlds);
+        return true;
+    } catch (error) {
+        console.error("Square Stack: salvarea inventarului a eșuat.", error);
+        return false;
+    }
+}
 
 // ==========================================
 // SALVAREA INVENTARULUI
