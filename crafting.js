@@ -50,28 +50,37 @@
  }
  function hasShelter(){
   if(typeof exportWorldData!=="function")return false;
-  const data=exportWorldData(), edits=data&&Array.isArray(data.edits)?data.edits:[];
+  const data=exportWorldData(),edits=data&&Array.isArray(data.edits)?data.edits:[];
   const built=new Set();
   for(const entry of edits){
-   if(!Array.isArray(entry)||entry.length<2||entry[1]<0)continue;
+   if(!Array.isArray(entry)||entry.length<2||Number(entry[1])<0)continue;
    const p=String(entry[0]).split(",").map(Number);
    if(p.length===3&&p.every(Number.isFinite))built.add(p.join(","));
   }
   const has=(x,y,z)=>built.has(x+","+y+","+z);
+  // Caută fiecare posibilă placă de acoperiș, în toate cele patru orientări.
   for(const key of built){
    const [x,y,z]=key.split(",").map(Number);
-   // Acoperiș 3×3 și pereți pe contur, pe două niveluri.
-   let roof=true;
-   for(let dx=0;dx<3;dx++)for(let dz=0;dz<3;dz++)if(!has(x+dx,y,z+dz))roof=false;
-   if(!roof)continue;
-   let walls=true;
-   for(let level=1;level<=2;level++){
+   for(const sx of [-1,1])for(const sz of [-1,1]){
+    let roof=true;
     for(let dx=0;dx<3;dx++)for(let dz=0;dz<3;dz++){
-     if(dx!==0&&dx!==2&&dz!==0&&dz!==2)continue;
-     if(!has(x+dx,y-level,z+dz))walls=false;
+     if(!has(x+sx*dx,y,z+sz*dz))roof=false;
     }
+    if(!roof)continue;
+    // Pereți de două blocuri înălțime pe contur; acceptă o deschidere
+    // de un bloc pentru ușă pe fiecare nivel.
+    let walls=true;
+    for(let level=1;level<=2;level++){
+     let present=0,total=0;
+     for(let dx=0;dx<3;dx++)for(let dz=0;dz<3;dz++){
+      if(dx!==0&&dx!==2&&dz!==0&&dz!==2)continue;
+      total++;
+      if(has(x+sx*dx,y-level,z+sz*dz))present++;
+     }
+     if(present<total-1)walls=false;
+    }
+    if(walls)return true;
    }
-   if(walls)return true;
   }
   return false;
  }
