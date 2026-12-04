@@ -626,6 +626,15 @@ function placeBlock() {
 
     if (type < 0) return;
 
+    // Mașina este un obiect de inventar, nu un bloc.
+    if (type === 9001) {
+        if (window.SquareStackCars && window.SquareStackCars.placeFromInventory()) {
+            return;
+        }
+        console.warn("Mașinile nu sunt încă încărcate.");
+        return;
+    }
+
     const hit = getTargetBlock();
 
     if (!hit) return;
