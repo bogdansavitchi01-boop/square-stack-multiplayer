@@ -744,11 +744,11 @@ const SS_BUILTIN_PACKS = [
 
 // textura1.zip este descarcata din GitHub Releases.
 const SS_BUILTIN_PACK_URLS = {
-    "textura1.zip": "https://square-stack-textures.bogdansavitchi01.workers.dev/textura1.zip"
+    "textura1.zip": "https://github.com/bogdansavitchi01-boop/square-stack-multiplayer/releases/download/v1.0.0/textura1.zip"
 };
 
 const SS_TEXTURA1_RELEASE_KEY = "squareStackTextura1Release";
-const SS_TEXTURA1_RELEASE_VERSION = "v2";
+const SS_TEXTURA1_RELEASE_VERSION = "v3";
 
 async function ssInstallBuiltInPacks() {
     if (typeof JSZip === "undefined") return;
