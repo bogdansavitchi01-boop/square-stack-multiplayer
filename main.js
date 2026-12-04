@@ -613,6 +613,7 @@ function mineBlock() {
     }
 
     setWorldBlock(x, y, z, -1);
+    if (typeof ssChallengeEvent === "function") ssChallengeEvent("mine", type, 1);
 }
 
 /* ==========================================
@@ -663,6 +664,7 @@ function placeBlock() {
     if (!useSelectedBlock()) return;
 
     setWorldBlock(x, y, z, type);
+    if (typeof ssChallengeEvent === "function") ssChallengeEvent("place", type, 1);
 }
 
 /* ==========================================
