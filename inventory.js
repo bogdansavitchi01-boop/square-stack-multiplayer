@@ -145,6 +145,7 @@ function setInventoryGameMode(mode) {
         renderFullInventory();
     }
     updateGameModeButton();
+    if (typeof ssSetModeUI === "function") ssSetModeUI(INVENTORY_GAME_MODE);
 }
 
 function toggleGameMode() {
@@ -258,7 +259,7 @@ function getSelectedBlockType() {
 
 function addInventoryItem(type, amount = 1) {
 
-    if (type < 0 || type >= BLOCK_TYPES.length) {
+    if (type < 0 || (type >= BLOCK_TYPES.length && !(window.SS_CRAFT_ITEMS && window.SS_CRAFT_ITEMS[type]))) {
         return false;
     }
 
