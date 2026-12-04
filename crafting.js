@@ -19,11 +19,11 @@
   {name:"Piatră spartă x4",grid:[2,-1,-1,-1,2,-1,-1,-1,2],out:12,count:4}
  ];
  const challenges = [
-  {kind:"mine",type:3,target:5,title:"Adună lemn",desc:"Colectează 5 bușteni",reward:11,rewardCount:4},
-  {kind:"craft",type:11,target:4,title:"Primii constructori",desc:"Fabrică 4 scânduri",reward:12,rewardCount:4},
-  {kind:"mine",type:2,target:8,title:"Miner începător",desc:"Minează 8 blocuri de piatră",reward:11,rewardCount:4},
-  {kind:"place",type:null,target:12,title:"Construiește un adăpost",desc:"Plasează 12 blocuri",reward:3,rewardCount:2},
-  {kind:"craft",type:1000,target:1,title:"Unelte pregătite",desc:"Fabrică un târnăcop de lemn",reward:12,rewardCount:8}
+  {kind:"inventory",type:3,target:5,title:"Adună lemn",desc:"Ai 5 bușteni în inventar",reward:11,rewardCount:4},
+  {kind:"inventory",type:11,target:4,title:"Primii constructori",desc:"Ai 4 scânduri în inventar",reward:12,rewardCount:4},
+  {kind:"inventory",type:2,target:8,title:"Miner începător",desc:"Ai 8 blocuri de piatră în inventar",reward:11,rewardCount:4},
+  {kind:"shelter",type:null,target:1,title:"Construiește un adăpost",desc:"Construiește pereți de 2 blocuri înălțime și un acoperiș 3×3",reward:3,rewardCount:2},
+  {kind:"inventory",type:1000,target:1,title:"Unelte pregătite",desc:"Ai un târnăcop de lemn în inventar",reward:12,rewardCount:8}
  ];
  let grid=Array(9).fill(-1), selected=-1, mode="creative", challengeIndex=0, challengeProgress=0;
  const key=()=> "ss_survival_challenges_"+(currentWorldId||"default");
@@ -48,19 +48,52 @@
   el("ss-challenge-desc").textContent=c.desc+" ("+Math.min(challengeProgress,c.target)+"/"+c.target+")";
   el("ss-challenge-progress").style.width=Math.min(100,challengeProgress/c.target*100)+"%";
  }
+ function hasShelter(){
+  if(typeof exportWorldData!=="function")return false;
+  const data=exportWorldData(), edits=data&&Array.isArray(data.edits)?data.edits:[];
+  const built=new Set();
+  for(const entry of edits){
+   if(!Array.isArray(entry)||entry.length<2||entry[1]<0)continue;
+   const p=String(entry[0]).split(",").map(Number);
+   if(p.length===3&&p.every(Number.isFinite))built.add(p.join(","));
+  }
+  const has=(x,y,z)=>built.has(x+","+y+","+z);
+  for(const key of built){
+   const [x,y,z]=key.split(",").map(Number);
+   // Acoperiș 3×3 și pereți pe contur, pe două niveluri.
+   let roof=true;
+   for(let dx=0;dx<3;dx++)for(let dz=0;dz<3;dz++)if(!has(x+dx,y,z+dz))roof=false;
+   if(!roof)continue;
+   let walls=true;
+   for(let level=1;level<=2;level++){
+    for(let dx=0;dx<3;dx++)for(let dz=0;dz<3;dz++){
+     if(dx!==0&&dx!==2&&dz!==0&&dz!==2)continue;
+     if(!has(x+dx,y-level,z+dz))walls=false;
+    }
+   }
+   if(walls)return true;
+  }
+  return false;
+ }
+ function completeChallenge(c){
+  add(c.reward,c.rewardCount);
+  challengeIndex=(challengeIndex+1)%challenges.length;
+  challengeProgress=0;
+  const status=el("ss-crafting-status");
+  if(status)status.textContent="Provocare completă! Recompensă: "+(typeof getBlockIcon==="function"?getBlockIcon(c.reward):"🧱")+" x"+c.rewardCount;
+  else console.info("Square Stack: provocare completă - "+c.title);
+  saveChallenge();
+ }
  window.ssChallengeEvent=function(kind,type,amount){
   if(mode!=="survival")return;
   const c=challenges[challengeIndex];
-  if(!c || c.kind!==kind || (c.type!==null && c.type!==type))return;
-  challengeProgress+=amount||1;
-  if(challengeProgress>=c.target){
-   add(c.reward,c.rewardCount);
-   challengeIndex=(challengeIndex+1)%challenges.length;
-   challengeProgress=0;
-   const status=el("ss-crafting-status");
-   if(status)status.textContent="Provocare completă! Recompensă: "+(typeof getBlockIcon==="function"?getBlockIcon(c.reward):"🧱")+" x"+c.rewardCount;
-   else console.info("Square Stack: provocare completă - "+c.title);
-   saveChallenge();
+  if(!c)return;
+  if(c.kind==="inventory"){
+   challengeProgress=Math.min(getCount(c.type),c.target);
+   if(challengeProgress>=c.target)completeChallenge(c);
+  }else if(c.kind==="shelter"&&kind==="place"){
+   challengeProgress=hasShelter()?1:0;
+   if(challengeProgress>=1)completeChallenge(c);
   }
   updateChallenge();
  };
@@ -153,7 +186,7 @@
   const bar=el("ss-challenge-bar"),button=el("ss-crafting-open");
   if(bar)bar.style.display=mode==="survival"?"block":"none";
   if(button)button.style.display=mode==="survival"?"inline-flex":"none";
-  if(mode==="survival"){loadChallenge();updateChallenge();}
+  if(mode==="survival"){loadChallenge();window.ssChallengeEvent("inventory");updateChallenge();}
   else closeCrafting();
  };
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",createUI);else createUI();
