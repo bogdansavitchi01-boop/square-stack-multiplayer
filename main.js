@@ -604,8 +604,23 @@ function mineBlock() {
     const { x, y, z, type } = mesh.userData;
 
     if (INVENTORY_GAME_MODE !== "creative") {
-        const added = addInventoryItem(type, 1);
+        // În Survival, piatra și minereurile cer târnăcopul potrivit.
+        const tool = getSelectedBlockType();
+        const pickaxeLevel = tool === 1000 ? 1 : tool === 1001 ? 2 : tool === 1002 ? 3 : 0;
+        const requiredLevel = type === 2 || type === 6 ? 1
+            : type === 7 || type === 8 ? 2
+            : type === 9 || type === 10 ? 3 : 0;
 
+        if (requiredLevel > 0 && pickaxeLevel < requiredLevel) {
+            alert(requiredLevel === 1
+                ? "Ai nevoie de un târnăcop de lemn sau mai bun!"
+                : requiredLevel === 2
+                    ? "Ai nevoie de un târnăcop de piatră sau mai bun!"
+                    : "Ai nevoie de un târnăcop de fier!");
+            return;
+        }
+
+        const added = addInventoryItem(type, 1);
         if (!added) {
             alert("Inventarul este plin!");
             return;
