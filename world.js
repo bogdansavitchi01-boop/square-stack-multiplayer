@@ -11,6 +11,14 @@ const CHUNK_DISTANCE = 2;
 
 // Adâncimea minimă a terenului
 const MIN_WORLD_Y = -12;
+const WATER_LEVEL = 3;
+const WORLD_WATER_EDITS = new Set();
+const WATER_TILE_GEOMETRY = new THREE.PlaneGeometry(1, 1);
+const WATER_TILE_MATERIAL = new THREE.MeshStandardMaterial({
+    color: 0x249bd1, transparent: true, opacity: 0.68,
+    roughness: 0.18, metalness: 0.04, side: THREE.DoubleSide,
+    depthWrite: false
+});
 
 // Chunk-urile încărcate
 const WORLD_CHUNKS = new Map();
@@ -56,11 +64,73 @@ function worldRandom(x, z) {
 // ÎNĂLȚIMEA TERENULUI
 // ==========================================
 
-function getTerrainHeight(x, z) {
+function getWaterBiomeAt(x, z) {
+    x = Math.floor(x);
+    z = Math.floor(z);
+    if (Math.abs(x) < 12 && Math.abs(z) < 12) return null;
 
-    if (WORLD_TYPE === "flat") {
-        return 3;
+    const grid = 48;
+    const gx = Math.floor(x / grid);
+    const gz = Math.floor(z / grid);
+
+    for (let ox = -1; ox <= 1; ox++) {
+        for (let oz = -1; oz <= 1; oz++) {
+            const cx = gx + ox;
+            const cz = gz + oz;
+            const roll = worldRandom(cx * 97 + 13, cz * 97 + 29);
+            if (roll < 0.54) continue;
+
+            const centerX = cx * grid + 10 + worldRandom(cx * 131 + 7, cz * 71 + 3) * 28;
+            const centerZ = cz * grid + 10 + worldRandom(cx * 61 + 19, cz * 149 + 5) * 28;
+            const ocean = roll > 0.84;
+            const radiusX = ocean ? 17 + worldRandom(cx * 43, cz * 37) * 9 : 6 + worldRandom(cx * 31, cz * 23) * 6;
+            const radiusZ = ocean ? 18 + worldRandom(cx * 47, cz * 41) * 10 : 6 + worldRandom(cx * 29, cz * 19) * 6;
+            const dx = (x - centerX) / radiusX;
+            const dz = (z - centerZ) / radiusZ;
+
+            if (dx * dx + dz * dz <= 1) {
+                return ocean ? "ocean" : "lake";
+            }
+        }
     }
+    return null;
+}
+
+function isWaterAt(x, z) {
+    return WORLD_WATER_EDITS.has(worldKey(Math.floor(x), WATER_LEVEL, Math.floor(z))) ||
+        !!getWaterBiomeAt(x, z);
+}
+
+function getWaterSurfaceY() {
+    return WATER_LEVEL + 0.04;
+}
+
+function placeWaterAt(x, z) {
+    x = Math.floor(x);
+    z = Math.floor(z);
+    WORLD_WATER_EDITS.add(worldKey(x, WATER_LEVEL, z));
+
+    const cx = Math.floor(x / CHUNK_SIZE);
+    const cz = Math.floor(z / CHUNK_SIZE);
+    for (let dx = -1; dx <= 1; dx++) {
+        for (let dz = -1; dz <= 1; dz++) {
+            const id = chunkKey(cx + dx, cz + dz);
+            const group = WORLD_CHUNKS.get(id);
+            if (group) {
+                WORLD_SCENE.remove(group);
+                WORLD_CHUNKS.delete(id);
+                generateChunk(cx + dx, cz + dz);
+            }
+        }
+    }
+}
+
+function getTerrainHeight(x, z) {
+    const waterBiome = getWaterBiomeAt(x, z);
+    if (waterBiome === "ocean") return -4;
+    if (waterBiome === "lake") return 2;
+
+    if (WORLD_TYPE === "flat") return 3;
 
     let height =
         4 +
@@ -69,7 +139,6 @@ function getTerrainHeight(x, z) {
         Math.sin((x + z) * 0.07) * 2;
 
     if (WORLD_TYPE === "mountains") {
-
         height +=
             Math.sin(x * 0.035) * 7 +
             Math.cos(z * 0.045) * 7;
@@ -291,6 +360,21 @@ function generateChunk(cx, cz) {
         }
     }
 
+    // Suprafața apei este desenată separat de blocuri, deci nu blochează jucătorul.
+    for (let lx = 0; lx < CHUNK_SIZE; lx++) {
+        for (let lz = 0; lz < CHUNK_SIZE; lz++) {
+            const x = startX + lx;
+            const z = startZ + lz;
+            if (!isWaterAt(x, z)) continue;
+
+            const water = new THREE.Mesh(WATER_TILE_GEOMETRY, WATER_TILE_MATERIAL);
+            water.rotation.x = -Math.PI / 2;
+            water.position.set(x, getWaterSurfaceY(), z);
+            water.userData = { waterSurface: true, x, z };
+            group.add(water);
+        }
+    }
+
     WORLD_SCENE.add(group);
 
     WORLD_CHUNKS.set(id, group);
@@ -444,7 +528,8 @@ function exportWorldData() {
     return {
         type: WORLD_TYPE,
         seed: WORLD_SEED,
-        edits: Array.from(WORLD_EDITS.entries())
+        edits: Array.from(WORLD_EDITS.entries()),
+        waterEdits: Array.from(WORLD_WATER_EDITS)
     };
 }
 
@@ -454,6 +539,11 @@ function importWorldData(data) {
     WORLD_SEED = data.seed || 2016;
 
     WORLD_EDITS.clear();
+    WORLD_WATER_EDITS.clear();
+
+    if (Array.isArray(data.waterEdits)) {
+        for (const key of data.waterEdits) WORLD_WATER_EDITS.add(key);
+    }
 
     if (Array.isArray(data.edits)) {
 
@@ -480,6 +570,7 @@ function initializeWorld(scene, type = "normal", seed = 2016) {
 
     WORLD_CHUNKS.clear();
     WORLD_EDITS.clear();
+    WORLD_WATER_EDITS.clear();
 
     WORLD_SCENE = scene;
     WORLD_TYPE = type;
