@@ -181,6 +181,26 @@
       }));
     }
   }
+
+  function recoverCar() {
+    const target = active || nearestCar();
+    if (!target) return false;
+    if (active === target) { active = null; hud.style.display = "none"; }
+    const index = cars.indexOf(target);
+    if (index < 0) return false;
+    scene.remove(target.group);
+    cars.splice(index, 1);
+    if (typeof addInventoryItem === "function") addInventoryItem(9001, 1);
+    if (typeof updateCamera === "function") updateCamera();
+    return true;
+  }
+  window.addEventListener("keydown", e => {
+    if (e.code !== "KeyQ" || e.repeat || !gameRunning) return;
+    if (active || nearestCar()) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      recoverCar();
+    }
+  }, true);
   function placeFromInventory() {
     if (!gameRunning || active) return false;
     if (typeof useSelectedBlock==="function" && !useSelectedBlock()) return false;
