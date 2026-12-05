@@ -54,6 +54,26 @@
   },true);
   window.addEventListener("keyup",e=>{const map={KeyW:"w",ArrowUp:"w",KeyS:"s",ArrowDown:"s",KeyA:"a",ArrowLeft:"a",KeyD:"d",ArrowRight:"d",ShiftLeft:"brake",ShiftRight:"brake"};if(map[e.code])keys[map[e.code]]=false;});
   window.addEventListener("blur",()=>Object.keys(keys).forEach(k=>keys[k]=false));
+
+  function recoverBoat() {
+    const target = active || nearest();
+    if (!target) return false;
+    if (active === target) { active = null; hud.style.display = "none"; }
+    const index = boats.indexOf(target);
+    if (index < 0) return false;
+    scene.remove(target.group);
+    boats.splice(index, 1);
+    if (typeof addInventoryItem === "function") addInventoryItem(9004, 1);
+    updateCamera();
+    return true;
+  }
+  window.addEventListener("keydown", e => {
+    if (e.code !== "KeyQ" || e.repeat || !gameRunning) return;
+    if (active || nearest()) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      recoverBoat();
+    }
+  }, true);
   function placeFromInventory() {
     if(!gameRunning||active)return false;
     const tx=player.x-Math.sin(player.yaw)*3.5,tz=player.z-Math.cos(player.yaw)*3.5;
