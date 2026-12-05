@@ -624,6 +624,11 @@ function mineBlock() {
     const hit = getTargetBlock();
     if (!hit) return;
 
+    if (hit.object.userData && hit.object.userData.waterSurface) {
+        if (getSelectedBlockType() === 9002) useBucketItem(9002);
+        return;
+    }
+
     const mesh = hit.object;
     const { x, y, z, type } = mesh.userData;
 
