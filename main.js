@@ -706,7 +706,7 @@ function useBucketItem(type) {
             z = Math.floor(p.z);
         }
         placeWaterAt(x, z);
-        if (INVENTORY_GAME_MODE !== "creative") setSelectedSpecialItem(9002);
+        setSelectedSpecialItem(9002);
     }
 }
 
