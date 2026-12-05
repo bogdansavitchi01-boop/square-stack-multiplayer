@@ -174,29 +174,8 @@
     }, true);
 
 
-    // MINAT SI CONSTRUIT CU MOUSE-UL
-    document.addEventListener("mousedown", function (event) {
-
-        const canvas = getCanvas();
-
-        if (!canvas ||
-            document.pointerLockElement !== canvas ||
-            event.target !== canvas) {
-            return;
-        }
-
-        // CLICK STANGA - MINEAZA
-        if (event.button === 0) {
-            mineBlock();
-        }
-
-        // CLICK DREAPTA - CONSTRUIESTE
-        if (event.button === 2) {
-            placeBlock();
-        }
-
-    });
-
+    // Actiunile mouse-ului sunt gestionate doar in main.js.
+    // Nu adaugam un al doilea handler care inverseaza mineaza/construieste.
 
     // DEZACTIVAM MENIUL CLICK DREAPTA
     // DOAR PE ECRANUL JOCULUI
