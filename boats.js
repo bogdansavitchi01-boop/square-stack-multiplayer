@@ -23,7 +23,7 @@
     part(g,[.15,.35,2.1],[.62,.12,0],wood);
     part(g,[.65,.12,.48],[0,.22,.1],trim);
     const b={group:g,heading,speed:0,steer:0};
-    g.position.set(x,getWaterSurfaceY()-.24,z); g.userData.squareBoat=b;
+    g.position.set(x,getWaterSurfaceY(x,z)-.24,z); g.userData.squareBoat=b;
     g.traverse(o=>o.userData.squareBoat=b); scene.add(g); boats.push(b); return b;
   }
   function makeHud() {
@@ -42,8 +42,8 @@
     return best;
   }
   function enterExit() {
-    if(active){const b=active;player.x=b.group.position.x+Math.cos(b.heading)*1.8;player.z=b.group.position.z-Math.sin(b.heading)*1.8;player.y=getWaterSurfaceY()+PLAYER_HEIGHT;player.yaw=b.heading;player.velocityY=0;active=null;hud.style.display="none";updateCamera();return;}
-    const b=nearest();if(!b)return;active=b;b.speed=0;player.x=b.group.position.x;player.z=b.group.position.z;player.y=getWaterSurfaceY()+1.1;player.yaw=b.heading;player.pitch=0;player.velocityY=0;makeHud();hud.style.display="block";updateCamera();
+    if(active){const b=active;player.x=b.group.position.x+Math.cos(b.heading)*1.8;player.z=b.group.position.z-Math.sin(b.heading)*1.8;player.y=getWaterSurfaceY(b.group.position.x,b.group.position.z)+PLAYER_HEIGHT;player.yaw=b.heading;player.velocityY=0;active=null;hud.style.display="none";updateCamera();return;}
+    const b=nearest();if(!b)return;active=b;b.speed=0;player.x=b.group.position.x;player.z=b.group.position.z;player.y=getWaterSurfaceY(b.group.position.x,b.group.position.z)+1.1;player.yaw=b.heading;player.pitch=0;player.velocityY=0;makeHud();hud.style.display="block";updateCamera();
   }
   window.addEventListener("keydown",e=>{
     if(!gameRunning)return;
@@ -75,8 +75,8 @@
     const heading=b.heading+b.steer*b.speed*.055*dt;
     const nx=b.group.position.x-Math.sin(heading)*b.speed*dt,nz=b.group.position.z-Math.cos(heading)*b.speed*dt;
     if(isWaterAt(Math.floor(nx),Math.floor(nz))){b.heading=heading;b.group.position.x=nx;b.group.position.z=nz;}else b.speed*=.25;
-    b.group.rotation.y=b.heading;b.group.position.y=getWaterSurfaceY()-.24+Math.sin(performance.now()*.002+b.group.position.x)*.025;
-    player.x=b.group.position.x;player.z=b.group.position.z;player.y=getWaterSurfaceY()+1.1;player.yaw=b.heading;player.pitch=0;player.velocityY=0;player.grounded=true;
+    b.group.rotation.y=b.heading;b.group.position.y=getWaterSurfaceY(b.group.position.x,b.group.position.z)-.24+Math.sin(performance.now()*.002+b.group.position.x)*.025;
+    player.x=b.group.position.x;player.z=b.group.position.z;player.y=getWaterSurfaceY(b.group.position.x,b.group.position.z)+1.1;player.yaw=b.heading;player.pitch=0;player.velocityY=0;player.grounded=true;
     updateCamera();updateWorldChunks(player.x,player.z);speedLabel.textContent=Math.round(Math.abs(b.speed)*4.2)+" km/h";
   }
   window.SquareStackBoats={placeFromInventory};
