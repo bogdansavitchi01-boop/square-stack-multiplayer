@@ -665,17 +665,18 @@ function placeBlock() {
     const type = getSelectedBlockType();
 
     if (type < 0) return;
-    // Uneltele create sunt obiecte ținute în mână, nu blocuri de plasat.
-    if (type >= 1000) return;
 
-    // Mașina este un obiect de inventar, nu un bloc.
+    // Mașina este un obiect special de inventar; verificăm înaintea uneltelor.
     if (type === 9001) {
         if (window.SquareStackCars && window.SquareStackCars.placeFromInventory()) {
             return;
         }
-        console.warn("Mașinile nu sunt încă încărcate.");
+        console.warn("Mașinile nu sunt încărcate.");
         return;
     }
+
+    // Uneltele create sunt obiecte ținute în mână, nu blocuri de plasat.
+    if (type >= 1000) return;
 
     const hit = getTargetBlock();
 
