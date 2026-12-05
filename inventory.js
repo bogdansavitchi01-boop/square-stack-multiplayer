@@ -4,6 +4,9 @@
 // ==========================================
 
 const SQUARE_CAR_ITEM_TYPE = 9001;
+const SQUARE_BUCKET_EMPTY = 9002;
+const SQUARE_BUCKET_WATER = 9003;
+const SQUARE_BOAT_ITEM = 9004;
 
 // Numărul de locuri rapide
 const HOTBAR_SIZE = 9;
@@ -56,6 +59,29 @@ const INVENTORY_BLOCK_ICONS = [
 
 INVENTORY_BLOCK_NAMES[SQUARE_CAR_ITEM_TYPE] = "Mașină";
 INVENTORY_BLOCK_ICONS[SQUARE_CAR_ITEM_TYPE] = "🚗";
+INVENTORY_BLOCK_NAMES[SQUARE_BUCKET_EMPTY] = "Găleată";
+INVENTORY_BLOCK_ICONS[SQUARE_BUCKET_EMPTY] = "🪣";
+INVENTORY_BLOCK_NAMES[SQUARE_BUCKET_WATER] = "Găleată cu apă";
+INVENTORY_BLOCK_ICONS[SQUARE_BUCKET_WATER] = "🪣💧";
+INVENTORY_BLOCK_NAMES[SQUARE_BOAT_ITEM] = "Barcă";
+INVENTORY_BLOCK_ICONS[SQUARE_BOAT_ITEM] = "🛶";
+
+function createSquareStackStarterInventory(mode) {
+    if (mode === "creative") {
+        return [
+            ...[0, 1, 2, 3, 4].map(type => ({ type, count: Infinity })),
+            { type: SQUARE_BUCKET_EMPTY, count: Infinity },
+            { type: SQUARE_BUCKET_WATER, count: Infinity },
+            { type: SQUARE_BOAT_ITEM, count: Infinity },
+            { type: SQUARE_CAR_ITEM_TYPE, count: Infinity }
+        ];
+    }
+    const items = Array.from({ length: HOTBAR_SIZE }, () => ({ type: -1, count: 0 }));
+    items[0] = { type: SQUARE_BUCKET_EMPTY, count: 1 };
+    items[1] = { type: SQUARE_BOAT_ITEM, count: 1 };
+    items[2] = { type: SQUARE_CAR_ITEM_TYPE, count: 1 };
+    return items;
+}
 
 // ==========================================
 // CREAREA INVENTARULUI
@@ -65,44 +91,8 @@ function initializeInventory(mode = "creative") {
 
     INVENTORY_GAME_MODE = mode;
 
-    PLAYER_INVENTORY = [];
-
+    PLAYER_INVENTORY = createSquareStackStarterInventory(mode);
     SELECTED_SLOT = 0;
-
-    if (mode === "creative") {
-
-        // În Creative avem toate blocurile
-        for (let i = 0; i < BLOCK_TYPES.length; i++) {
-
-            PLAYER_INVENTORY.push({
-                type: i,
-                count: Infinity
-            });
-        }
-
-    } else {
-
-        // În Survival începem fără resurse
-        for (let i = 0; i < HOTBAR_SIZE; i++) {
-
-            PLAYER_INVENTORY.push({
-                type: -1,
-                count: 0
-            });
-        }
-    }
-
-    const carItem = {
-        type: SQUARE_CAR_ITEM_TYPE,
-        count: mode === "creative" ? Infinity : 1
-    };
-
-    // Mașina este mereu în bara rapidă, ca să poată fi selectată.
-    if (mode === "creative") {
-        PLAYER_INVENTORY.splice(HOTBAR_SIZE - 1, 0, carItem);
-    } else {
-        PLAYER_INVENTORY[0] = carItem;
-    }
 
     renderInventory();
     updateGameModeButton();
@@ -119,25 +109,7 @@ function setInventoryGameMode(mode) {
     INVENTORY_GAME_MODE = mode;
     SELECTED_SLOT = 0;
 
-    if (mode === "creative") {
-        PLAYER_INVENTORY = [];
-        for (let i = 0; i < BLOCK_TYPES.length; i++) {
-            PLAYER_INVENTORY.push({ type: i, count: Infinity });
-        }
-        PLAYER_INVENTORY.splice(HOTBAR_SIZE - 1, 0, {
-            type: SQUARE_CAR_ITEM_TYPE,
-            count: Infinity
-        });
-    } else {
-        PLAYER_INVENTORY = Array.from({ length: HOTBAR_SIZE }, () => ({
-            type: -1,
-            count: 0
-        }));
-        PLAYER_INVENTORY[0] = {
-            type: SQUARE_CAR_ITEM_TYPE,
-            count: 1
-        };
-    }
+    PLAYER_INVENTORY = createSquareStackStarterInventory(mode);
 
     renderInventory();
     if (typeof renderFullInventory === "function" &&
@@ -261,7 +233,9 @@ function getSelectedBlockType() {
 
 function addInventoryItem(type, amount = 1) {
 
-    if (type < 0 || (type >= BLOCK_TYPES.length && !(window.SS_CRAFT_ITEMS && window.SS_CRAFT_ITEMS[type]))) {
+    if (type < 0 || (type >= BLOCK_TYPES.length &&
+        ![SQUARE_CAR_ITEM_TYPE, SQUARE_BUCKET_EMPTY, SQUARE_BUCKET_WATER, SQUARE_BOAT_ITEM].includes(type) &&
+        !(window.SS_CRAFT_ITEMS && window.SS_CRAFT_ITEMS[type]))) {
         return false;
     }
 
@@ -468,12 +442,21 @@ function importInventoryData(data) {
     }
 
 
-    if (!PLAYER_INVENTORY.some(item => item.type === SQUARE_CAR_ITEM_TYPE && item.count > 0)) {
-        PLAYER_INVENTORY.push({
-            type: SQUARE_CAR_ITEM_TYPE,
+    // Păstrăm obiectele speciale accesibile în bara rapidă și în lumile salvate.
+    const specialItems = INVENTORY_GAME_MODE === "creative"
+        ? [SQUARE_BUCKET_EMPTY, SQUARE_BUCKET_WATER, SQUARE_BOAT_ITEM, SQUARE_CAR_ITEM_TYPE]
+        : [SQUARE_BUCKET_EMPTY, SQUARE_BOAT_ITEM, SQUARE_CAR_ITEM_TYPE];
+
+    const specialSlots = INVENTORY_GAME_MODE === "creative" ? [5, 6, 7, 8] : [0, 1, 2];
+    specialItems.forEach((type, index) => {
+        const existing = PLAYER_INVENTORY.find(item => item.type === type);
+        if (existing) return;
+        const slot = specialSlots[index];
+        PLAYER_INVENTORY[slot] = {
+            type,
             count: INVENTORY_GAME_MODE === "creative" ? Infinity : 1
-        });
-    }
+        };
+    });
 
     renderInventory();
 }
