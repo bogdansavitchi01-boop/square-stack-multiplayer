@@ -101,7 +101,13 @@ function isWaterAt(x, z) {
         !!getWaterBiomeAt(x, z);
 }
 
-function getWaterSurfaceY() {
+function getWaterSurfaceY(x, z) {
+    if (Number.isFinite(x) && Number.isFinite(z)) {
+        const key = worldKey(Math.floor(x), WATER_LEVEL, Math.floor(z));
+        if (WORLD_WATER_EDITS.has(key) && !getWaterBiomeAt(x, z)) {
+            return getTerrainHeight(x, z) + 0.55;
+        }
+    }
     return WATER_LEVEL + 0.04;
 }
 
@@ -369,7 +375,7 @@ function generateChunk(cx, cz) {
 
             const water = new THREE.Mesh(WATER_TILE_GEOMETRY, WATER_TILE_MATERIAL);
             water.rotation.x = -Math.PI / 2;
-            water.position.set(x, getWaterSurfaceY(), z);
+            water.position.set(x, getWaterSurfaceY(x, z), z);
             water.userData = { waterSurface: true, x, z };
             group.add(water);
         }
