@@ -445,9 +445,6 @@ function updatePlayer(delta) {
     let forward = 0;
     let sideways = 0;
 
-    if (length > 0) {
-        tryAutoJump(forward / length, sideways / length);
-    }
 
     if (keys.forward) forward += 1;
     if (keys.back) forward -= 1;
@@ -458,6 +455,7 @@ function updatePlayer(delta) {
     const length = Math.hypot(forward, sideways);
 
     if (length > 0) {
+        tryAutoJump(forward / length, sideways / length);
         forward /= length;
         sideways /= length;
 
