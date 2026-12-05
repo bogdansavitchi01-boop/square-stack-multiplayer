@@ -445,6 +445,10 @@ function updatePlayer(delta) {
     let forward = 0;
     let sideways = 0;
 
+    if (length > 0) {
+        tryAutoJump(forward / length, sideways / length);
+    }
+
     if (keys.forward) forward += 1;
     if (keys.back) forward -= 1;
 
@@ -512,6 +516,28 @@ function updatePlayer(delta) {
 /* ==========================================
    CAMERA
    ========================================== */
+
+function tryAutoJump(forward, sideways) {
+    if (!player.grounded || (forward === 0 && sideways === 0)) return;
+
+    const sin = Math.sin(player.yaw);
+    const cos = Math.cos(player.yaw);
+    const dx = -sin * forward + cos * sideways;
+    const dz = -cos * forward - sin * sideways;
+    const nextX = player.x + dx * 0.42;
+    const nextZ = player.z + dz * 0.42;
+    const bx = Math.floor(nextX + 0.5);
+    const bz = Math.floor(nextZ + 0.5);
+    const feetBlockY = Math.floor((player.y - PLAYER_HEIGHT) + 0.5);
+
+    // Sare automat peste un bloc de un nivel, dacă există spațiu liber deasupra.
+    if (getWorldBlock(bx, feetBlockY, bz) === -1) return;
+    if (getWorldBlock(bx, feetBlockY + 1, bz) !== -1) return;
+    if (getWorldBlock(bx, feetBlockY + 2, bz) !== -1) return;
+
+    player.velocityY = JUMP_FORCE;
+    player.grounded = false;
+}
 
 function updateCamera() {
     if (!camera) return;
