@@ -655,6 +655,56 @@ function mineBlock() {
     if (typeof ssChallengeEvent === "function") ssChallengeEvent("mine", type, 1);
 }
 
+function setSelectedSpecialItem(type) {
+    const item = PLAYER_INVENTORY[SELECTED_SLOT];
+    if (!item) return false;
+    item.type = type;
+    item.count = INVENTORY_GAME_MODE === "creative" ? Infinity : 1;
+    renderInventory();
+    saveInventorySnapshot();
+    return true;
+}
+
+function useBucketItem(type) {
+    const hit = getTargetBlock();
+
+    if (type === 9002) {
+        let foundWater = !!(hit && hit.object.userData && hit.object.userData.waterSurface);
+        if (!foundWater && typeof isWaterAt === "function") {
+            for (let dx = -3; dx <= 3 && !foundWater; dx++) {
+                for (let dz = -3; dz <= 3; dz++) {
+                    if (isWaterAt(Math.floor(player.x) + dx, Math.floor(player.z) + dz)) {
+                        foundWater = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!foundWater) {
+            console.info("Apropie-te de un lac sau ocean pentru a umple găleata.");
+            return;
+        }
+        setSelectedSpecialItem(9003);
+        return;
+    }
+
+    if (type === 9003) {
+        if (typeof placeWaterAt !== "function") return;
+        let x = Math.floor(player.x - Math.sin(player.yaw) * 2);
+        let z = Math.floor(player.z - Math.cos(player.yaw) * 2);
+        if (hit && hit.object.userData && hit.object.userData.waterSurface) {
+            x = hit.object.userData.x;
+            z = hit.object.userData.z;
+        } else if (hit && hit.object.userData) {
+            const p = hit.object.position.clone().add(hit.face.normal);
+            x = Math.floor(p.x);
+            z = Math.floor(p.z);
+        }
+        placeWaterAt(x, z);
+        if (INVENTORY_GAME_MODE !== "creative") setSelectedSpecialItem(9002);
+    }
+}
+
 /* ==========================================
    CONSTRUCTIE
    ========================================== */
@@ -665,6 +715,18 @@ function placeBlock() {
     const type = getSelectedBlockType();
 
     if (type < 0) return;
+
+    // Gălețile folosesc suprafața apei, nu plasează blocuri obișnuite.
+    if (type === 9002 || type === 9003) {
+        useBucketItem(type);
+        return;
+    }
+
+    // Barca este un obiect de inventar care se poate așeza numai pe apă.
+    if (type === 9004) {
+        if (window.SquareStackBoats && window.SquareStackBoats.placeFromInventory()) return;
+        return;
+    }
 
     // Mașina este un obiect special de inventar; verificăm înaintea uneltelor.
     if (type === 9001) {
