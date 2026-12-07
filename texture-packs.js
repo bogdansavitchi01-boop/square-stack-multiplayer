@@ -742,13 +742,16 @@ const SS_BUILTIN_PACKS = [
     "textura2.zip"
 ];
 
-// textura1.zip este descarcata din GitHub Releases.
+// In aplicatia Windows textura este inclusa local in installer.
+// In browser, daca fisierul local lipseste, folosim GitHub Releases.
 const SS_BUILTIN_PACK_URLS = {
-    "textura1.zip": "https://github.com/bogdansavitchi01-boop/square-stack-multiplayer/releases/download/v1.0.0/textura1.zip"
+    "textura1.zip": "textura1.zip"
 };
+const SS_TEXTURE1_REMOTE_URL =
+    "https://github.com/bogdansavitchi01-boop/square-stack-multiplayer/releases/download/v1.0.0/textura1.zip";
 
 const SS_TEXTURA1_RELEASE_KEY = "squareStackTextura1Release";
-const SS_TEXTURA1_RELEASE_VERSION = "v3";
+const SS_TEXTURA1_RELEASE_VERSION = "v4";
 
 async function ssInstallBuiltInPacks() {
     if (typeof JSZip === "undefined") return;
@@ -769,7 +772,12 @@ async function ssInstallBuiltInPacks() {
 
         try {
             const url = SS_BUILTIN_PACK_URLS[filename] || filename;
-            const response = await fetch(url);
+            let response = await fetch(url);
+
+            // Fallback pentru GitHub Pages, unde textura nu este stocata in repo.
+            if (!response.ok && filename === "textura1.zip") {
+                response = await fetch(SS_TEXTURE1_REMOTE_URL);
+            }
 
             if (!response.ok) {
                 console.warn("Pachetul automat nu este disponibil:", filename, response.status);
