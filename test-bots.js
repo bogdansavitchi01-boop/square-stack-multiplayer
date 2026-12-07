@@ -1,16 +1,24 @@
 "use strict";
 
 // Square Stack - test local pentru maximum 5 clienti multiplayer.
-// IMPORTANT: se conecteaza numai la serverul local 127.0.0.1:3000.
+// URL-ul se seteaza prin SQUARE_TEST_SERVER_URL (GitHub Secret sau variabila locala).
 // Nu modifica blocuri, nu trimite mesaje si se opreste automat dupa 30 secunde.
 
 const WebSocket = require("ws");
 const crypto = require("node:crypto");
 
-const SERVER = "http://127.0.0.1:3000";
-const WS_SERVER = "ws://127.0.0.1:3000";
+const BASE_URL = (process.env.SQUARE_TEST_SERVER_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
+const parsedUrl = new URL(BASE_URL);
+if (parsedUrl.protocol !== "https:" && parsedUrl.hostname !== "127.0.0.1" && parsedUrl.hostname !== "localhost") {
+  throw new Error("Serverul de test trebuie sa foloseasca HTTPS.");
+}
+if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+  throw new Error("Adresa serverului nu este valida.");
+}
+const SERVER = BASE_URL;
+const WS_SERVER = BASE_URL.replace(/^https:/, "wss:").replace(/^http:/, "ws:");
 const ROOM = "BOTTEST";
-const BOT_COUNT = 5;
+const BOT_COUNT = Math.min(5, Math.max(1, Number(process.env.BOT_COUNT) || 5));
 const TEST_DURATION_MS = 30_000;
 const CONNECT_DELAY_MS = 1_500;
 
@@ -105,7 +113,7 @@ async function stopAll() {
 
 async function main() {
   console.log("Test local Square Stack: maximum " + BOT_COUNT + " clienti.");
-  console.log("Server: " + SERVER);
+  console.log("Server de test: " + SERVER);
   console.log("Lume de test: " + ROOM);
 
   try {
