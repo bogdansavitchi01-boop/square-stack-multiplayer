@@ -1,10 +1,13 @@
 /* SQUARE STACK - MULTIPLAYER + SKINURI 3D */
 
-const MP_SERVER_URL = "https://square-stack-multiplayer-1.onrender.com";
+const MP_PRODUCTION_SERVER_URL = "https://square-stack-multiplayer-1.onrender.com";
+const MP_TEST_HOST = "square-stack-bot-test-3p8t.onrender.com";
 
-const mpServerOrigin =
-    MP_SERVER_URL.trim().replace(/\/$/, "") ||
-    location.origin;
+// Pe serverul separat de test, jocul foloseste acelasi server pentru API si WebSocket.
+// Pe site-ul public continua sa foloseasca serverul multiplayer principal.
+const mpServerOrigin = location.hostname === MP_TEST_HOST
+    ? location.origin
+    : MP_PRODUCTION_SERVER_URL;
 
 const mpWebSocketUrl = mpServerOrigin
     .replace(/^http:/, "ws:")
