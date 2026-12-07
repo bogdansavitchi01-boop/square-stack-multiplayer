@@ -751,7 +751,7 @@ const SS_TEXTURE1_REMOTE_URL =
     "https://github.com/bogdansavitchi01-boop/square-stack-multiplayer/releases/download/v1.0.0/textura1.zip";
 
 const SS_TEXTURA1_RELEASE_KEY = "squareStackTextura1Release";
-const SS_TEXTURA1_RELEASE_VERSION = "v4";
+const SS_TEXTURA1_RELEASE_VERSION = "v5";
 
 async function ssInstallBuiltInPacks() {
     if (typeof JSZip === "undefined") return;
@@ -770,50 +770,60 @@ async function ssInstallBuiltInPacks() {
 
         if (existingNames.includes(filename) && !remoteUpdateNeeded) continue;
 
-        try {
-            const url = SS_BUILTIN_PACK_URLS[filename] || filename;
-            let response = await fetch(url);
+        const candidates = filename === "textura1.zip"
+            ? [SS_BUILTIN_PACK_URLS[filename], SS_TEXTURE1_REMOTE_URL]
+            : [SS_BUILTIN_PACK_URLS[filename] || filename];
 
-            // Fallback pentru GitHub Pages, unde textura nu este stocata in repo.
-            if (!response.ok && filename === "textura1.zip") {
-                response = await fetch(SS_TEXTURE1_REMOTE_URL);
-            }
+        let installed = false;
+        let lastError = null;
 
-            if (!response.ok) {
-                console.warn("Pachetul automat nu este disponibil:", filename, response.status);
-                continue;
-            }
+        // Încearcă întâi fișierul inclus în EXE, apoi copia din GitHub.
+        for (const url of candidates.filter(Boolean)) {
+            try {
+                const response = await fetch(url, { cache: "no-store" });
+                if (!response.ok) {
+                    throw Error("HTTP " + response.status);
+                }
 
-            const data = await response.arrayBuffer();
-            const zip = await JSZip.loadAsync(data);
+                const data = await response.arrayBuffer();
+                const zip = await JSZip.loadAsync(data);
+                const imageCount = ssFindImages(zip).size;
 
-            if (!ssFindImages(zip).size) {
-                console.warn("Nu au fost gasite texturi compatibile in:", filename);
-                continue;
-            }
+                if (!imageCount) {
+                    throw Error("ZIP-ul nu conține imagini compatibile cu blocurile Square Stack");
+                }
 
-            await ssDatabase(
-                "readwrite",
-                store => store.put(
-                    { name: filename, data },
-                    filename
-                )
-            );
-
-            if (filename === "textura1.zip") {
-                localStorage.setItem(
-                    SS_TEXTURA1_RELEASE_KEY,
-                    SS_TEXTURA1_RELEASE_VERSION
+                await ssDatabase(
+                    "readwrite",
+                    store => store.put(
+                        { name: filename, data },
+                        filename
+                    )
                 );
-            }
 
-            if (!ssEnabled.includes(filename)) {
-                ssEnabled.push(filename);
-            }
+                if (filename === "textura1.zip") {
+                    localStorage.setItem(
+                        SS_TEXTURA1_RELEASE_KEY,
+                        SS_TEXTURA1_RELEASE_VERSION
+                    );
+                }
 
-            addedAny = true;
-        } catch (error) {
-            console.warn("Nu s-a putut incarca textura automata:", filename, error);
+                if (!ssEnabled.includes(filename)) {
+                    ssEnabled.push(filename);
+                }
+
+                console.log("Square Stack: " + filename + " instalat; " + imageCount + " imagini compatibile.");
+                installed = true;
+                addedAny = true;
+                break;
+            } catch (error) {
+                lastError = error;
+                console.warn("Sursa texturii nu a putut fi folosită:", url, error);
+            }
+        }
+
+        if (!installed) {
+            console.error("Nu s-a putut instala pachetul automat:", filename, lastError);
         }
     }
 
