@@ -31,6 +31,11 @@ jobs:
           node-version: "22"
           cache: npm
 
+      - name: Download Texture 1 for the Windows app
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/bogdansavitchi01-boop/square-stack-multiplayer/releases/download/v1.0.0/textura1.zip" -OutFile "textura1.zip"
+
       - name: Install dependencies
         run: npm install
 
