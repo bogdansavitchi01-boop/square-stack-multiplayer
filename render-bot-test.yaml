@@ -1,0 +1,21 @@
+databases:
+  - name: square-stack-bot-test-db
+    databaseName: square_stack_test
+    user: square_stack_test
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: square-stack-bot-test
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: square-stack-bot-test-db
+          property: connectionString
