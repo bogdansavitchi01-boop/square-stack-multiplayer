@@ -1,0 +1,47 @@
+name: Square Stack - Multiplayer bot test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: square-stack-multiplayer-bot-test
+  cancel-in-progress: false
+
+jobs:
+  bot-test:
+    name: Run 5 test clients for 30 seconds
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install WebSocket dependency
+        run: npm install --no-save --no-package-lock ws@8.22.2
+
+      - name: Validate test server setting
+        env:
+          SQUARE_TEST_SERVER_URL: ${{ secrets.SQUARE_TEST_SERVER_URL }}
+        run: |
+          if [ -z "$SQUARE_TEST_SERVER_URL" ]; then
+            echo "::error::Add the SQUARE_TEST_SERVER_URL repository secret with the HTTPS address of a dedicated staging/test server."
+            exit 1
+          fi
+          case "$SQUARE_TEST_SERVER_URL" in
+            https://*) echo "Test server URL is configured." ;;
+            *) echo "::error::The test server URL must start with https://"; exit 1 ;;
+          esac
+
+      - name: Run limited bot test
+        env:
+          SQUARE_TEST_SERVER_URL: ${{ secrets.SQUARE_TEST_SERVER_URL }}
+          BOT_COUNT: "5"
+        run: node test-bots.js
