@@ -544,7 +544,6 @@ function createInventoryPanel() {
     });
 
     modsTab.addEventListener("click", async function () {
-        if (INVENTORY_GAME_MODE !== "creative") return;
         blocksGrid.classList.add("hidden");
         modsPanel.classList.remove("hidden");
         modsTab.classList.add("active");
@@ -783,8 +782,8 @@ function toggleInventoryPanel() {
         tabs.style.visibility = "visible";
     }
     if (modsTab) {
-        modsTab.style.display = INVENTORY_GAME_MODE === "creative" ? "inline-flex" : "none";
-        modsTab.style.visibility = INVENTORY_GAME_MODE === "creative" ? "visible" : "hidden";
+        modsTab.style.display = "inline-flex";
+        modsTab.style.visibility = "visible";
     }
     document.getElementById("square-tab-blocks")?.click();
     panel.style.display = "flex";
