@@ -83,7 +83,7 @@
             panel = document.createElement("div");
             panel.id = "square-stack-mod-tools-panel";
             panel.setAttribute("aria-label", "Acțiuni pentru moduri");
-            panel.style.cssText = "position:fixed;top:64px;right:10px;z-index:10000;display:none;flex-direction:column;gap:8px;padding:10px;max-width:min(280px,calc(100vw - 20px));max-height:70vh;overflow:auto;background:rgba(20,24,30,.96);border:1px solid #ffffff44;border-radius:10px;box-shadow:0 8px 24px #0008";
+            panel.style.cssText = "position:fixed;top:64px;right:10px;z-index:10000;display:none;grid-template-columns:repeat(3,minmax(64px,72px));grid-auto-rows:68px;gap:5px;padding:8px;width:max-content;max-width:calc(100vw - 20px);max-height:70vh;overflow:auto;background:#8b8b8b;border:4px solid #454545;border-top-color:#d4d4d4;border-left-color:#d4d4d4;border-radius:2px;box-shadow:0 8px 24px #0008";
             screen.appendChild(panel);
         }
         let toggle = document.getElementById("square-stack-mod-tools-toggle");
@@ -96,7 +96,7 @@
             toggle.setAttribute("aria-expanded", "false");
             toggle.onclick = () => {
                 const open = panel.style.display === "flex";
-                panel.style.display = open ? "none" : "flex";
+                panel.style.display = open ? "none" : "grid";
                 toggle.setAttribute("aria-expanded", String(!open));
             };
             controls.appendChild(toggle);
@@ -115,6 +115,23 @@
         element.style.setProperty("min-width", "0", "important");
         element.style.setProperty("margin", "0", "important");
         element.style.setProperty("box-sizing", "border-box", "important");
+        element.style.setProperty("display", "flex", "important");
+        element.style.setProperty("flex-direction", "column", "important");
+        element.style.setProperty("align-items", "center", "important");
+        element.style.setProperty("justify-content", "center", "important");
+        element.style.setProperty("height", "68px", "important");
+        element.style.setProperty("min-height", "60px", "important");
+        element.style.setProperty("padding", "4px", "important");
+        element.style.setProperty("text-align", "center", "important");
+        element.style.setProperty("white-space", "normal", "important");
+        element.style.setProperty("overflow-wrap", "anywhere", "important");
+        element.style.setProperty("font-size", "11px", "important");
+        element.style.setProperty("color", "white", "important");
+        element.style.setProperty("background", "#707070", "important");
+        element.style.setProperty("border", "2px solid #4c4c4c", "important");
+        element.style.setProperty("border-top-color", "#c4c4c4", "important");
+        element.style.setProperty("border-left-color", "#c4c4c4", "important");
+        element.style.setProperty("box-shadow", "inset 1px 1px #888", "important");
         return true;
     }
 
