@@ -197,6 +197,7 @@
             id: manifest.id,
             name: manifest.name.slice(0, 100),
             version: String(manifest.version || "1.0"),
+            description: typeof manifest.description === "string" ? manifest.description.slice(0, 240) : "",
             main
         };
     }
@@ -232,60 +233,29 @@
     }
 
     async function loadEnabledMods() {
-        if (Mods.safeMode) {
-            status("Mod sigur: toate modurile sunt oprite.");
-            return;
-        }
-
-        if (typeof JSZip === "undefined") {
-            status("Eroare: biblioteca JSZip lipsește.");
-            return;
-        }
+        if (Mods.safeMode) return { loaded: 0, errors: [] };
+        if (typeof JSZip === "undefined") return { loaded: 0, errors: ["Biblioteca JSZip lipsește"] };
 
         const installed = await allMods();
         let loaded = 0;
-
+        const errors = [];
         for (const pack of installed) {
             if (!pack.enabled) continue;
-
             try {
-                const zip = await JSZip.loadAsync(
-                    pack.bytes
-                );
-
+                const zip = await JSZip.loadAsync(pack.bytes);
                 const manifest = await readManifest(zip);
-
-                if (manifest.id !== pack.id) {
-                    throw Error("ID-ul nu corespunde");
-                }
-
-                const source = await zip.file(
-                    manifest.main
-                ).async("string");
-
-                if (source.length > 512 * 1024) {
-                    throw Error("Script prea mare");
-                }
-
+                if (manifest.id !== pack.id) throw Error("ID-ul nu corespunde");
+                const source = await zip.file(manifest.main).async("string");
+                if (source.length > 512 * 1024) throw Error("Script prea mare");
                 await executeScript(source);
                 loaded++;
-
             } catch (error) {
-                console.error(
-                    "Modul " + pack.id,
-                    error
-                );
-
-                status(
-                    "Eroare în " + pack.name +
-                    ": " + error.message
-                );
+                const message = error && error.message ? error.message : String(error);
+                errors.push(pack.name + ": " + message);
+                console.error("Modul " + pack.id, error);
             }
         }
-
-        if (loaded || !installed.some(m => m.enabled)) {
-            status(loaded + " mod(uri) încărcate.");
-        }
+        return { loaded, errors };
     }
 
     // MENIUL MODURILOR
@@ -312,7 +282,8 @@
 
             row.style.cssText =
                 "display:flex;gap:10px;" +
-                "align-items:center;margin:10px 0";
+                "align-items:flex-start;margin:10px 0;padding:10px;" +
+                "border:1px solid rgba(255,255,255,.18);border-radius:8px";
 
             const checkbox = document.createElement("input");
             checkbox.type = "checkbox";
@@ -341,9 +312,14 @@
                 );
             };
 
-            const name = document.createElement("span");
-            name.textContent =
-                pack.name + " (" + pack.version + ")";
+            const details = document.createElement("div");
+            details.style.cssText = "display:flex;flex-direction:column;gap:3px;flex:1";
+            const name = document.createElement("strong");
+            name.textContent = pack.name + " (" + pack.version + ")";
+            const description = document.createElement("span");
+            description.textContent = pack.description || "Pachet de mod pentru Square Stack.";
+            description.style.cssText = "font-size:.9em;opacity:.82";
+            details.append(name, description);
 
             const remove = document.createElement("button");
             remove.textContent = "Șterge";
@@ -362,10 +338,12 @@
                 );
             };
 
-            row.append(checkbox, name, remove);
+            row.append(checkbox, details, remove);
             container.appendChild(row);
         }
     }
+
+    window.renderSquareStackModList = renderModList;
 
     // INSTALAREA UNUI MOD ZIP
 
@@ -384,7 +362,7 @@
             return;
         }
 
-        if (file.size >  99999 * 1024 * 1024) {
+        if (file.size > 80 * 1024 * 1024) {
             status("ZIP prea mare. Maxim 80 MB.");
             return;
         }
@@ -412,6 +390,7 @@
                 id: manifest.id,
                 name: manifest.name,
                 version: manifest.version,
+                description: manifest.description,
                 bytes,
                 enabled: true
             });
@@ -509,49 +488,53 @@
         "Advanced_Building_1.0.zip",
         "Furniture_Plus_1.0.zip",
         "Electricity_1.0.zip",
-        "Technology_1.0.zip"
+        "Technology_1.0.zip",
+        "Food_PLUS_1.0.zip",
+        "Survival_PLUS_1.0.zip",
+        "Creative_PLUS_1.0.zip",
+        "Farming_PLUS_1.0.zip",
+        "Magic_PLUS_1.0.zip",
+        "Technology_PLUS_1.0.zip"
     ];
 
     async function installBuiltInMods() {
         if (typeof JSZip === "undefined") {
             return { installed: 0, errors: ["Biblioteca JSZip nu s-a încărcat"] };
         }
-
         let installedCount = 0;
         const errors = [];
+        const knownIds = new Set((await allMods()).map(pack => pack.id));
 
         for (const filename of BUILTIN_MODS) {
             try {
                 const url = new URL(filename, document.baseURI).href;
                 const response = await fetch(url, { cache: "no-store" });
-
-                if (!response.ok) {
-                    throw Error("HTTP " + response.status + " la " + filename);
-                }
-
+                if (!response.ok) throw Error("HTTP " + response.status + " la " + filename);
                 const bytes = await response.arrayBuffer();
                 if (!bytes.byteLength) throw Error("ZIP gol: " + filename);
-
                 const zip = await JSZip.loadAsync(bytes);
                 const manifest = await readManifest(zip);
 
-                // Actualizează și modurile preinstalate deja salvate în IndexedDB.
+                // Păstrăm instalările existente cu același ID.
+                if (knownIds.has(manifest.id)) continue;
+
                 await saveMod({
                     id: manifest.id,
                     name: manifest.name,
                     version: manifest.version,
+                    description: manifest.description,
                     bytes,
                     enabled: true
                 });
-
+                knownIds.add(manifest.id);
                 installedCount++;
                 console.log("Square Stack: mod instalat:", manifest.name);
             } catch (error) {
-                errors.push(filename + ": " + error.message);
+                const message = error && error.message ? error.message : String(error);
+                errors.push(filename + ": " + message);
                 console.error("Eroare la instalarea automată:", filename, error);
             }
         }
-
         return { installed: installedCount, errors };
     }
 
@@ -559,19 +542,22 @@
 
     Mods.ready = (async () => {
         try {
-            const result = await installBuiltInMods();
-            await loadEnabledMods();
+            const installResult = await installBuiltInMods();
+            const loadResult = await loadEnabledMods();
             await renderModList();
-
-            if (result.errors.length) {
-                status(
-                    "Instalate " + result.installed + "/" + BUILTIN_MODS.length +
-                    " moduri. Probleme: " + result.errors.join(" | ")
-                );
+            const problems = [...installResult.errors, ...loadResult.errors];
+            if (problems.length) {
+                status(installResult.installed + " pachete preinstalate noi; " +
+                    loadResult.loaded + " mod(uri) încărcate. Probleme: " + problems.join(" | "));
+            } else if (Mods.safeMode) {
+                status("Mod sigur: modurile sunt instalate, dar rămân oprite.");
+            } else {
+                status(installResult.installed + " pachete preinstalate noi; " +
+                    loadResult.loaded + " mod(uri) încărcate.");
             }
         } catch (error) {
             console.error(error);
-            status("ModLoader: " + error.message);
+            status("Eroare ModLoader: " + (error && error.message ? error.message : String(error)));
         }
     })();
 
