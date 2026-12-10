@@ -83,7 +83,7 @@
             panel = document.createElement("div");
             panel.id = "square-stack-mod-tools-panel";
             panel.setAttribute("aria-label", "Acțiuni pentru moduri");
-            panel.style.cssText = "position:fixed;top:64px;right:10px;z-index:10000;display:none;grid-template-columns:repeat(3,minmax(64px,72px));grid-auto-rows:68px;gap:5px;padding:8px;width:max-content;max-width:calc(100vw - 20px);max-height:70vh;overflow:auto;background:#8b8b8b;border:4px solid #454545;border-top-color:#d4d4d4;border-left-color:#d4d4d4;border-radius:2px;box-shadow:0 8px 24px #0008";
+            panel.style.cssText = "position:fixed;top:64px;right:10px;z-index:10000;display:none;grid-template-columns:repeat(3,minmax(74px,86px));grid-auto-rows:84px;gap:6px;padding:10px;width:max-content;max-width:calc(100vw - 20px);max-height:70vh;overflow:auto;background-color:#8b8b8b;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 3px,transparent 3px 7px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 4px,transparent 4px 8px);border:4px solid #454545;border-top-color:#d4d4d4;border-left-color:#d4d4d4;border-radius:2px;box-shadow:0 8px 24px #0008";
             screen.appendChild(panel);
         }
         let toggle = document.getElementById("square-stack-mod-tools-toggle");
@@ -119,19 +119,35 @@
         element.style.setProperty("flex-direction", "column", "important");
         element.style.setProperty("align-items", "center", "important");
         element.style.setProperty("justify-content", "center", "important");
-        element.style.setProperty("height", "68px", "important");
-        element.style.setProperty("min-height", "60px", "important");
+        element.style.setProperty("height", "84px", "important");
+        element.style.setProperty("min-height", "76px", "important");
         element.style.setProperty("padding", "4px", "important");
         element.style.setProperty("text-align", "center", "important");
         element.style.setProperty("white-space", "normal", "important");
         element.style.setProperty("overflow-wrap", "anywhere", "important");
-        element.style.setProperty("font-size", "11px", "important");
+        element.style.setProperty("font-size", "12px", "important");
         element.style.setProperty("color", "white", "important");
-        element.style.setProperty("background", "#707070", "important");
+        element.style.setProperty("text-shadow", "1px 1px #222, -1px -1px #333", "important");
+        element.style.setProperty("background-color", "#707070", "important");
         element.style.setProperty("border", "2px solid #4c4c4c", "important");
         element.style.setProperty("border-top-color", "#c4c4c4", "important");
         element.style.setProperty("border-left-color", "#c4c4c4", "important");
-        element.style.setProperty("box-shadow", "inset 1px 1px #888", "important");
+        element.style.setProperty("box-shadow", "inset 2px 2px #aaa, inset -2px -2px #444", "important");
+        const tiles = {
+            "ss-food-plus-eat": ["Mănâncă un măr (+2 foame). Stocul se păstrează în lumea curentă.", "linear-gradient(135deg,transparent 35%,#65a849 35% 48%,transparent 48%),repeating-linear-gradient(0deg,#852828 0 10px,#a33d3d 10px 20px)"],
+            "ss-survival-plus-status": ["Vieți, sănătate și foame. Funcționează în Survival.", "repeating-linear-gradient(0deg,#633535 0 9px,#754545 9px 18px),repeating-linear-gradient(90deg,transparent 0 10px,#2223 10px 20px)"],
+            "ss-creative-plus-toggle": ["Comută între modurile Creative și Survival.", "repeating-linear-gradient(0deg,#343e85 0 10px,#4959a6 10px 20px),repeating-linear-gradient(90deg,transparent 0 10px,#aaa2 10px 20px)"],
+            "ss-farming-plus-plant": ["Plantează un copac din lemn și frunze lângă jucător.", "repeating-linear-gradient(0deg,#42652e 0 10px,#557d37 10px 20px),repeating-linear-gradient(90deg,transparent 0 10px,#2223 10px 20px)"],
+            "ss-magic-plus-home": ["Teleportează la centru; apasă din nou pentru a reveni.", "repeating-linear-gradient(0deg,#49306e 0 10px,#62428a 10px 20px),repeating-linear-gradient(90deg,transparent 0 10px,#ddd2 10px 20px)"],
+            "ss-technology-plus-coords": ["Coordonate curente și distanța până la reper.", "repeating-linear-gradient(0deg,#344f5b 0 10px,#496c79 10px 20px),repeating-linear-gradient(90deg,transparent 0 10px,#ddd2 10px 20px)"],
+            "ss-technology-plus-waypoint": ["Salvează sau șterge reperul de navigare.", "repeating-linear-gradient(0deg,#4b5557 0 10px,#687477 10px 20px),repeating-linear-gradient(90deg,transparent 0 10px,#ddd2 10px 20px)"]
+        };
+        const tile = tiles[element.id];
+        if (tile) {
+            element.title = tile[0];
+            element.setAttribute("aria-label", tile[0]);
+            element.style.setProperty("background-image", tile[1], "important");
+        }
         return true;
     }
 
