@@ -151,6 +151,21 @@
         return true;
     }
 
+    function addMultiplayerChatTile() {
+        if (document.getElementById("ss-multiplayer-chat")) return;
+        const button = document.createElement("button");
+        button.id = "ss-multiplayer-chat";
+        button.type = "button";
+        button.textContent = "💬 Chat";
+        button.title = "Deschide chatul jucătorilor din lumea curentă.";
+        button.setAttribute("aria-label", button.title);
+        button.style.setProperty("background-image", "repeating-linear-gradient(0deg,#51452f 0 10px,#73603d 10px 20px),repeating-linear-gradient(90deg,transparent 0 10px,#fff2 10px 20px)", "important");
+        button.onclick = () => window.SquareStackChat?.toggle();
+        addModPanelItem(button);
+    }
+
+    addMultiplayerChatTile();
+
     // SALVAREA MODURILOR
 
     function openDatabase() {

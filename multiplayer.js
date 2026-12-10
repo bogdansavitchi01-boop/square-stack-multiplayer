@@ -27,6 +27,62 @@ function mpStatus(message) {
     if (element) element.textContent = message;
 }
 
+function mpChatAppend(name, message) {
+    const log = document.getElementById("mp-chat-log");
+    if (!log) return;
+    const line = document.createElement("div");
+    line.className = "mp-chat-line";
+    line.textContent = name + ": " + message;
+    log.appendChild(line);
+    while (log.children.length > 100) log.removeChild(log.firstChild);
+    log.scrollTop = log.scrollHeight;
+}
+
+function mpChatClose() {
+    document.getElementById("mp-chat-panel")?.classList.remove("open");
+}
+
+function mpChatOpen() {
+    const panel = document.getElementById("mp-chat-panel");
+    if (!panel) return;
+    if (!mpActive) {
+        const status = document.getElementById("mp-chat-status");
+        if (status) status.textContent = "Intră într-o lume multiplayer ca să folosești chatul.";
+        panel.classList.add("open");
+        return;
+    }
+    const status = document.getElementById("mp-chat-status");
+    if (status) status.textContent = "Chatul camerei curente";
+    panel.classList.add("open");
+    document.getElementById("mp-chat-input")?.focus();
+}
+
+function mpChatToggle() {
+    const panel = document.getElementById("mp-chat-panel");
+    if (panel?.classList.contains("open")) mpChatClose();
+    else mpChatOpen();
+}
+
+function mpChatSend(event) {
+    event?.preventDefault();
+    const input = document.getElementById("mp-chat-input");
+    const message = input?.value.trim().slice(0, 200);
+    if (!message) return;
+    if (!mpActive || !mpSocket || mpSocket.readyState !== WebSocket.OPEN) {
+        const status = document.getElementById("mp-chat-status");
+        if (status) status.textContent = "Chatul este disponibil după conectarea la o lume.";
+        return;
+    }
+    mpSocket.send(JSON.stringify({ type: "chat", text: message }));
+    input.value = "";
+}
+
+window.SquareStackChat = {
+    toggle: mpChatToggle,
+    open: mpChatOpen,
+    close: mpChatClose
+};
+
 // CONTURI
 async function mpAccount(action) {
     const name = document.getElementById("mp-name").value.trim();
@@ -275,8 +331,15 @@ function mpJoin() {
             for (const vehicle of data.vehicles || []) {
                 window.SquareStackCars?.applyNetworkState(vehicle);
             }
+            document.getElementById("mp-chat-log").replaceChildren();
+            const chatStatus = document.getElementById("mp-chat-status");
+            if (chatStatus) chatStatus.textContent = "Camera " + data.room;
             mpSendMySkin();
             mpStatus("✅ Ai intrat în lumea " + data.room);
+        }
+
+        if (data.type === "chat") {
+            mpChatAppend(data.name || "Jucător", data.text || "");
         }
 
         if (data.type === "player") {
@@ -322,6 +385,7 @@ function mpJoin() {
     socket.onclose = () => {
         if (socket !== mpSocket) return;
         mpActive = false;
+        mpChatClose();
         mpClearAvatars();
         mpStatus("Conexiunea multiplayer s-a închis.");
     };
@@ -362,6 +426,7 @@ setInterval(() => {
 const mpOriginalPause = pauseGame;
 pauseGame = function () {
     mpActive = false;
+    mpChatClose();
     if (mpSocket) {
         mpSocket.close();
         mpSocket = null;
@@ -373,6 +438,11 @@ pauseGame = function () {
 document.getElementById("mp-register").addEventListener("click", () => mpAccount("register"));
 document.getElementById("mp-login").addEventListener("click", () => mpAccount("login"));
 document.getElementById("mp-join").addEventListener("click", mpJoin);
+document.getElementById("mp-chat-form").addEventListener("submit", mpChatSend);
+document.getElementById("mp-chat-close").addEventListener("click", mpChatClose);
+document.getElementById("mp-chat-input").addEventListener("keydown", event => {
+    if (event.key === "Escape") mpChatClose();
+});
 
 if (mpUsername) mpStatus("Cont memorat: " + mpUsername);
 

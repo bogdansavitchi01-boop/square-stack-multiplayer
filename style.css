@@ -1070,3 +1070,88 @@ button:disabled {
  #ss-crafting-items {grid-template-columns:repeat(5,minmax(0,1fr)); max-height:150px}
  #ss-crafting-grid {grid-template-columns:repeat(3,58px)}
 }
+
+
+/* CHAT MULTIPLAYER ÎN CAMERA CURENTĂ */
+#mp-chat-panel {
+    position: fixed;
+    z-index: 10010;
+    top: 62px;
+    right: 12px;
+    display: none;
+    flex-direction: column;
+    width: min(340px, calc(100vw - 24px));
+    max-height: min(52vh, 420px);
+    padding: 10px;
+    gap: 8px;
+    color: #fff;
+    background: linear-gradient(135deg, rgba(49,62,49,.97), rgba(30,37,31,.97));
+    border: 3px solid #465346;
+    border-top-color: #b5c5a9;
+    border-left-color: #b5c5a9;
+    border-radius: 4px;
+    box-shadow: 0 8px 24px #0009;
+}
+#mp-chat-panel.open { display: flex; }
+.mp-chat-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.mp-chat-header strong { font-size: 15px; }
+#mp-chat-status {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: #d4e4c8;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#mp-chat-close {
+    width: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0;
+    font-size: 20px;
+}
+#mp-chat-log {
+    display: flex;
+    flex-direction: column;
+    min-height: 110px;
+    max-height: 250px;
+    overflow-y: auto;
+    gap: 4px;
+    padding: 8px;
+    background: rgba(0,0,0,.28);
+    border: 1px solid #82917a;
+    border-radius: 3px;
+    overflow-wrap: anywhere;
+}
+.mp-chat-line { font-size: 13px; line-height: 1.35; }
+#mp-chat-form { display: flex; gap: 6px; }
+#mp-chat-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px;
+    color: white;
+    background: #202720;
+    border: 1px solid #a5b29b;
+    border-radius: 4px;
+}
+#mp-chat-form button {
+    width: 42px;
+    min-width: 42px;
+    min-height: 40px;
+    padding: 4px;
+}
+@media (max-width: 600px) {
+    #mp-chat-panel {
+        top: max(54px, calc(env(safe-area-inset-top) + 48px));
+        right: 8px;
+        width: min(310px, calc(100vw - 16px));
+        max-height: 46vh;
+    }
+    #mp-chat-log { min-height: 90px; max-height: 190px; }
+}
