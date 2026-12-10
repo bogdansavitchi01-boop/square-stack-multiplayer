@@ -95,7 +95,7 @@
             toggle.setAttribute("aria-controls", panel.id);
             toggle.setAttribute("aria-expanded", "false");
             toggle.onclick = () => {
-                const open = panel.style.display === "flex";
+                const open = panel.style.display === "grid";
                 panel.style.display = open ? "none" : "grid";
                 toggle.setAttribute("aria-expanded", String(!open));
             };
