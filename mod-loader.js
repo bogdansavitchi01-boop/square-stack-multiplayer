@@ -39,6 +39,10 @@
             return data;
         },
 
+        addPanelItem(element) {
+            return addModPanelItem(element);
+        },
+
         patch(functionName, makeReplacement) {
             const original = window[functionName];
 
@@ -68,6 +72,50 @@
         if (element) element.textContent = message;
 
         console.log("Square Stack Mods:", message);
+    }
+
+    function ensureModToolsPanel() {
+        const screen = document.getElementById("game-screen");
+        const controls = document.getElementById("top-controls");
+        if (!screen || !controls) return null;
+        let panel = document.getElementById("square-stack-mod-tools-panel");
+        if (!panel) {
+            panel = document.createElement("div");
+            panel.id = "square-stack-mod-tools-panel";
+            panel.setAttribute("aria-label", "Acțiuni pentru moduri");
+            panel.style.cssText = "position:fixed;top:64px;right:10px;z-index:10000;display:none;flex-direction:column;gap:8px;padding:10px;max-width:min(280px,calc(100vw - 20px));max-height:70vh;overflow:auto;background:rgba(20,24,30,.96);border:1px solid #ffffff44;border-radius:10px;box-shadow:0 8px 24px #0008";
+            screen.appendChild(panel);
+        }
+        let toggle = document.getElementById("square-stack-mod-tools-toggle");
+        if (!toggle) {
+            toggle = document.createElement("button");
+            toggle.id = "square-stack-mod-tools-toggle";
+            toggle.type = "button";
+            toggle.textContent = "🧩 Moduri";
+            toggle.setAttribute("aria-controls", panel.id);
+            toggle.setAttribute("aria-expanded", "false");
+            toggle.onclick = () => {
+                const open = panel.style.display === "flex";
+                panel.style.display = open ? "none" : "flex";
+                toggle.setAttribute("aria-expanded", String(!open));
+            };
+            controls.appendChild(toggle);
+        }
+        return panel;
+    }
+
+    function addModPanelItem(element) {
+        if (!element || !element.nodeType) return false;
+        const panel = ensureModToolsPanel();
+        if (!panel) return false;
+        if (element.parentNode !== panel) panel.appendChild(element);
+        element.style.setProperty("position", "relative", "important");
+        element.style.setProperty("inset", "auto", "important");
+        element.style.setProperty("width", "100%", "important");
+        element.style.setProperty("min-width", "0", "important");
+        element.style.setProperty("margin", "0", "important");
+        element.style.setProperty("box-sizing", "border-box", "important");
+        return true;
     }
 
     // SALVAREA MODURILOR
