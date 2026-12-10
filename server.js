@@ -449,7 +449,7 @@ wss.on("connection", (ws, request) => {
 
             if (data.type === "chat") {
                 if (typeof data.text !== "string") return;
-                const message = data.text.replace(/[\\u0000-\\u001F\\u007F]/g, " ").trim().slice(0, 200);
+                const message = data.text.split("").map(character => { const code = character.charCodeAt(0); return code < 32 || code === 127 ? " " : character; }).join("").trim().slice(0, 200);
                 if (!message || Date.now() - info.lastChatAt < 500) return;
                 info.lastChatAt = Date.now();
                 broadcast(info.room, { type: "chat", name: info.name, text: message });

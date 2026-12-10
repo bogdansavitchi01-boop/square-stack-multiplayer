@@ -385,6 +385,7 @@ function mpJoin() {
     socket.onclose = () => {
         if (socket !== mpSocket) return;
         mpActive = false;
+        mpChatClose();
         mpClearAvatars();
         mpStatus("Conexiunea multiplayer s-a închis.");
     };
