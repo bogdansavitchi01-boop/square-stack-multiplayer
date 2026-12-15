@@ -61,6 +61,7 @@
         });
 
         avatar.userData.parts = [];
+        avatar.userData.skinLayers = [];
 
         for (const part of parts) {
             const geometry = new THREE.BoxGeometry(
@@ -77,6 +78,25 @@
 
             avatar.add(mesh);
             avatar.userData.parts.push(mesh);
+        }
+
+        // Stratul exterior Minecraft: palarie, haina, maneci si pantaloni.
+        const outerLayers = [
+            { size: [0.735, 0.735, 0.735], pos: [0, -0.35, 0], uv: [32, 0, 8, 8, 8] },
+            { size: [0.735, 0.835, 0.385], pos: [0, -1.05, 0], uv: [16, 32, 8, 12, 4] },
+            { size: [0.335, 0.835, 0.385], pos: [-0.5, -1.05, 0], uv: [40, 32, 4, 12, 4] },
+            { size: [0.335, 0.835, 0.385], pos: [0.5, -1.05, 0], uv: [48, 48, 4, 12, 4] },
+            { size: [0.335, 0.635, 0.385], pos: [-0.2, -1.75, 0], uv: [0, 32, 4, 12, 4] },
+            { size: [0.335, 0.635, 0.385], pos: [0.2, -1.75, 0], uv: [0, 48, 4, 12, 4] }
+        ];
+
+        for (const layer of outerLayers) {
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(...layer.size), material);
+            mesh.position.set(...layer.pos);
+            mesh.userData.skinUV = layer.uv;
+            mesh.visible = false;
+            avatar.add(mesh);
+            avatar.userData.skinLayers.push(mesh);
         }
 
         scene.add(avatar);
@@ -165,13 +185,14 @@
             });
 
             for (const mesh of avatar.userData.parts) {
-                setSkinUV(
-                    mesh.geometry,
-                    mesh.userData.skinUV,
-                    legacy
-                );
-
+                setSkinUV(mesh.geometry, mesh.userData.skinUV, legacy);
                 mesh.material = material;
+            }
+
+            for (const mesh of avatar.userData.skinLayers || []) {
+                setSkinUV(mesh.geometry, mesh.userData.skinUV, legacy);
+                mesh.material = material;
+                mesh.visible = !legacy;
             }
 
             console.log(
