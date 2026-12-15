@@ -110,12 +110,19 @@ function mpApplyAvatarSkin(avatar, skinData) {
 
         const material = new THREE.MeshLambertMaterial({
             map: texture,
-            color: 0xffffff
+            color: 0xffffff,
+            transparent: true,
+            alphaTest: 0.05
         });
 
         for (const mesh of avatar.userData.skinParts) {
             mpSetSkinUV(mesh.geometry, mesh.userData.skinUV, legacy);
             mesh.material = material;
+        }
+        for (const mesh of avatar.userData.skinLayers || []) {
+            mpSetSkinUV(mesh.geometry, mesh.userData.skinUV, legacy);
+            mesh.material = material;
+            mesh.visible = !legacy;
         }
         avatar.userData.skinTexture = texture;
     };
@@ -144,6 +151,7 @@ function mpCreateAvatar(name) {
     const group = new THREE.Group();
     group.name = "SquareStack_Player_" + name;
     group.userData.skinParts = [];
+    group.userData.skinLayers = [];
 
     const parts = [
         { size: [0.7, 0.7, 0.7], pos: [0, -0.35, 0], uv: [0, 0, 8, 8, 8] },
@@ -162,6 +170,24 @@ function mpCreateAvatar(name) {
         mesh.userData.skinUV = part.uv;
         group.add(mesh);
         group.userData.skinParts.push(mesh);
+    }
+
+    // Stratul exterior Minecraft (palaria, haina, maneci si pantaloni).
+    const outerLayers = [
+        { size: [0.735, 0.735, 0.735], pos: [0, -0.35, 0], uv: [32, 0, 8, 8, 8] },
+        { size: [0.735, 0.835, 0.385], pos: [0, -1.05, 0], uv: [16, 32, 8, 12, 4] },
+        { size: [0.335, 0.835, 0.385], pos: [-0.5, -1.05, 0], uv: [40, 32, 4, 12, 4] },
+        { size: [0.335, 0.835, 0.385], pos: [0.5, -1.05, 0], uv: [48, 48, 4, 12, 4] },
+        { size: [0.335, 0.635, 0.385], pos: [-0.2, -1.75, 0], uv: [0, 32, 4, 12, 4] },
+        { size: [0.335, 0.635, 0.385], pos: [0.2, -1.75, 0], uv: [0, 48, 4, 12, 4] }
+    ];
+    for (const layer of outerLayers) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(...layer.size), fallback);
+        mesh.position.set(...layer.pos);
+        mesh.userData.skinUV = layer.uv;
+        mesh.visible = false;
+        group.add(mesh);
+        group.userData.skinLayers.push(mesh);
     }
 
     const labelCanvas = document.createElement("canvas");
