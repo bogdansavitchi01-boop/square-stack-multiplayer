@@ -40,14 +40,14 @@
         },
         {
             name: "rightLeg",
-            size: [0.26, 0.6, 0.32],
-            pos: [-0.15, -1.72, 0],
+            size: [0.26, 0.8, 0.32],
+            pos: [-0.15, -1.82, 0],
             uv: [0, 16, 4, 12, 4]
         },
         {
             name: "leftLeg",
-            size: [0.26, 0.6, 0.32],
-            pos: [0.15, -1.72, 0],
+            size: [0.26, 0.8, 0.32],
+            pos: [0.15, -1.82, 0],
             uv: [16, 48, 4, 12, 4]
         }
     ];
@@ -86,8 +86,8 @@
             { size: [0.59, 0.83, 0.35], pos: [0, -1.02, 0], uv: [16, 32, 8, 12, 4] },
             { size: [0.27, 0.83, 0.35], pos: [-0.40, -1.02, 0], uv: [40, 32, 4, 12, 4] },
             { size: [0.27, 0.83, 0.35], pos: [0.40, -1.02, 0], uv: [48, 48, 4, 12, 4] },
-            { size: [0.29, 0.63, 0.35], pos: [-0.15, -1.72, 0], uv: [0, 32, 4, 12, 4] },
-            { size: [0.29, 0.63, 0.35], pos: [0.15, -1.72, 0], uv: [0, 48, 4, 12, 4] }
+            { size: [0.29, 0.83, 0.35], pos: [-0.15, -1.82, 0], uv: [0, 32, 4, 12, 4] },
+            { size: [0.29, 0.83, 0.35], pos: [0.15, -1.82, 0], uv: [0, 48, 4, 12, 4] }
         ];
 
         for (const layer of outerLayers) {
@@ -265,6 +265,17 @@
         );
 
         avatar.rotation.y = player.yaw + Math.PI;
+
+        // Animatie discreta de mers, cu membre separate vizual.
+        const moving = Math.hypot(player.velocity?.x || 0, player.velocity?.z || 0) > 0.04;
+        const walk = moving ? Math.sin(performance.now() * 0.012) * 0.42 : 0;
+        const bodyParts = avatar.userData.parts || [];
+        if (bodyParts.length >= 6) {
+            bodyParts[2].rotation.x = walk;
+            bodyParts[3].rotation.x = -walk;
+            bodyParts[4].rotation.x = -walk;
+            bodyParts[5].rotation.x = walk;
+        }
 
         // Verificam periodic daca skinul
         // salvat s-a schimbat.
