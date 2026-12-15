@@ -1070,3 +1070,20 @@ button:disabled {
  #ss-crafting-items {grid-template-columns:repeat(5,minmax(0,1fr)); max-height:150px}
  #ss-crafting-grid {grid-template-columns:repeat(3,58px)}
 }
+
+
+/* Preview skin: pastreaza proportiile PNG si pixelii Minecraft. */
+#skin-preview {
+    display: none;
+    width: min(192px, 55vw) !important;
+    height: auto !important;
+    max-height: 192px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    background-color: #252b25;
+    border: 3px solid #d4c27b;
+    border-radius: 8px;
+    box-shadow: 0 5px 16px rgba(0,0,0,.35);
+    padding: 4px;
+}
