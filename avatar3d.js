@@ -258,9 +258,12 @@
 
         avatar.visible = true;
 
+        // player.y este pozitia camerei la nivelul ochilor.
+        // Ridicam modelul astfel incat talpile sa ramana deasupra solului,
+        // nu sa fie taiate/ascunse in teren.
         avatar.position.set(
             player.x,
-            player.y,
+            player.y + 0.52,
             player.z
         );
 
